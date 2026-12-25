@@ -647,6 +647,88 @@
     .metric-k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
     .metric-v { font-family: var(--font-mono); font-size: 21px; font-weight: 600; color: var(--ink); margin-top: 2px; letter-spacing: -0.02em; }
     .metric-h { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+    .coverage-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 0;
+      background: var(--bg-elevated);
+    }
+    .coverage-strip .metric-v { font-size: 18px; }
+    .coverage-strip .metric-v.ai { color: var(--ai-ink); }
+    .coverage-strip .metric-v.mixed { color: var(--mixed-ink); }
+    .coverage-strip .metric-v.human { color: var(--human-ink); }
+
+    .mode-select {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 24px 4px 10px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23525b6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      transition: border-color 120ms var(--ease);
+    }
+    .mode-select:hover { border-color: var(--accent); }
+
+    .buckets-wrap {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .buckets-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-bottom: 5px;
+    }
+    .buckets-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-muted);
+      gap: 1px;
+    }
+    .b-seg { height: 100%; transition: width 320ms var(--ease); }
+    .buckets-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .buckets-legend i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+    .backend-hint {
+      margin-top: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--mixed-bg);
+      color: var(--mixed-ink);
+      font-size: 11.5px;
+      line-height: 1.45;
+      border: 1px solid hsla(38, 82%, 52%, 0.25);
+    }
+    @media (max-width: 600px) {
+      .metrics-strip, .coverage-strip { grid-template-columns: 1fr; }
+      .metric-col { border-right: none; border-bottom: 1px solid var(--border); padding: 12px 18px; }
+      .metric-col:last-child { border-bottom: none; }
+    }
 
     /* AI-isms */
     .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -873,6 +955,12 @@
               <span class="switch-track"></span>
               Deep Scan
             </label>
+            <label for="scoringModeSelect" class="sr-only">Chế độ chấm điểm</label>
+            <select id="scoringModeSelect" class="mode-select" title="Chọn công thức chấm điểm">
+              <option value="strict" selected>Chặt (sát GPTZero)</option>
+              <option value="balanced">Cân bằng</option>
+              <option value="low_fpr">Ít báo oan (ESL)</option>
+            </select>
             <span class="stats-inline num"><strong id="wordCountLive">0</strong> từ</span>
           </div>
           <div class="foot-right">
@@ -1034,12 +1122,47 @@
             </div>
             <div class="model-row">
               <div class="model-meta">
-                <span class="model-name">Binoculars Zero-Shot <span class="model-role">· Falcon-7B 4-bit</span></span>
+                <span class="model-name">Binoculars Zero-Shot <span class="model-role">· 4-bit tham khảo</span></span>
                 <span id="valBino" class="model-pct num">—</span>
               </div>
-              <div class="bar-track"><div id="barBino" class="bar-fill" style="width:0%; background:hsl(228, 56%, 50%);"></div></div>
+              <div class="bar-track"><div id="barBino" class="bar-fill" style="width:0%; background:hsl(228, 56%, 50%); opacity:0.65;"></div></div>
             </div>
+
+            <div id="bucketsWrap" class="buckets-wrap hidden">
+              <div class="buckets-head">
+                <span>Phân bố 4 mức EditLens (Claude/Gemini polish)</span>
+                <span id="bucketAnyAiLabel" class="mono num" style="font-weight:600; color:var(--ink);"></span>
+              </div>
+              <div class="buckets-bar" role="img" aria-label="Phân bố xác suất 4 mức EditLens">
+                <div id="bSeg0" class="b-seg" style="width:0%; background:hsl(154, 48%, 48%);"></div>
+                <div id="bSeg1" class="b-seg" style="width:0%; background:hsl(42, 86%, 60%);"></div>
+                <div id="bSeg2" class="b-seg" style="width:0%; background:hsl(24, 86%, 54%);"></div>
+                <div id="bSeg3" class="b-seg" style="width:0%; background:hsl(351, 72%, 52%);"></div>
+              </div>
+              <div id="bucketsLegend" class="buckets-legend mono num"></div>
+            </div>
+
+            <div id="backendHint" class="backend-hint hidden"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- GPTZero / Turnitin Coverage Comparison Strip -->
+      <section class="report-section coverage-strip" aria-label="Chỉ số độ phủ kiểu GPTZero và Turnitin">
+        <div class="metric-col">
+          <div class="metric-k">% Từ nghi AI</div>
+          <div id="metricFlaggedWords" class="metric-v num">—</div>
+          <div id="metricFlaggedHint" class="metric-h">Kiểu Turnitin / GPTZero</div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-k">% AI chuốt câu</div>
+          <div id="metricEditedWords" class="metric-v num">—</div>
+          <div class="metric-h">EditLens ≥ 55%</div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-k">Đoạn cao nhất</div>
+          <div id="metricPeak" class="metric-v num">—</div>
+          <div class="metric-h">Đỉnh nghi ngờ (Peak)</div>
         </div>
       </section>
 
@@ -1092,9 +1215,9 @@
 
         <div class="legend-row">
           <span><span class="legend-dot" style="background:var(--human-bg); border:1px solid var(--human-line);"></span>&lt;30% Tự nhiên</span>
-          <span><span class="legend-dot" style="background:var(--mixed-bg); border:1px solid var(--mixed-line);"></span>30–65% Pha trộn / chuốt câu</span>
-          <span><span class="legend-dot" style="background:var(--ai-bg); border:1px solid var(--ai-line);"></span>&gt;65% Nghi ngờ AI</span>
-          <span>Gạch đôi = ≥2 model đồng thuận</span>
+          <span><span class="legend-dot" style="background:var(--mixed-bg); border:1px solid var(--mixed-line);"></span><span id="legendMixed">30–55% Pha trộn / chuốt câu</span></span>
+          <span><span class="legend-dot" style="background:var(--ai-bg); border:1px solid var(--ai-line);"></span><span id="legendAi">≥55% Nghi ngờ AI</span></span>
+          <span>Gạch đôi = đồng thuận</span>
         </div>
 
         <div id="inspectorBox" class="inspector hidden">
@@ -1133,6 +1256,102 @@
     const LS_KEY = "paic_v3_key";
     const LS_DRAFT = "paic_v3_draft";
     const LS_HIST = "paic_v3_history";
+    const LS_SMODE = "paic_v3_scoring_mode";
+
+    const SCORING_MODES = {
+      strict:   { label: "Chặt (sát GPTZero)", wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      balanced: { label: "Cân bằng",           wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
+      low_fpr:  { label: "Ít báo oan (ESL)",   wD: 0.35, wS: 0.40, wE: 0.25, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
+    };
+
+    const wAvg = (pairs) => {
+      let num = 0, den = 0;
+      for (const [v, w] of pairs) {
+        if (v !== null && v !== undefined && Number.isFinite(v) && w > 0) {
+          num += v * w; den += w;
+        }
+      }
+      return den > 0 ? num / den : 0;
+    };
+
+    const deriveVerdict = (score, editAny, desk) => {
+      if (score >= 0.70) return "Likely AI-Generated";
+      if (score >= 0.45) return ((editAny ?? 0) - (desk ?? 0) >= 0.15) ? "Mixed / AI-Edited" : "Likely AI-Assisted";
+      if (score >= 0.25 || (editAny !== null && editAny !== undefined && editAny >= 0.50)) return "Mixed / Lightly AI-Edited";
+      return "Likely Human";
+    };
+
+    const computeView = (raw, modeKey) => {
+      const mKey = SCORING_MODES[modeKey] ? modeKey : "strict";
+      const cfg = SCORING_MODES[mKey];
+      const m = raw.models || {};
+      const mt = raw.metrics || {};
+      const isV2 = (raw.meta && raw.meta.schema_version >= 2) || (m.editlens_any_ai !== undefined && m.editlens_any_ai !== null);
+      const editVal = cfg.useAnyAi
+        ? (m.editlens_any_ai ?? m.editlens)
+        : (m.editlens_expected ?? m.editlens);
+
+      const overall = wAvg([
+        [m.desklib_academic, cfg.wD],
+        [m.superannotate_low_fpr, cfg.wS],
+        [editVal, cfg.wE],
+      ]);
+
+      let flaggedWords = 0, editedWords = 0, totalWords = 0, peakSent = 0;
+      const sentences = (raw.sentences || []).map((s) => {
+        const es = cfg.useAnyAi
+          ? (s.editlens_any_ai ?? s.editlens_score)
+          : (s.editlens_expected ?? s.editlens_score);
+        const sc = wAvg([
+          [s.desklib_score, cfg.wD],
+          [s.superannotate_score, cfg.wS],
+          [es, cfg.wE],
+        ]);
+        const wc = wordCount(s.text);
+        totalWords += wc;
+        if (sc >= cfg.flagThr) flaggedWords += wc;
+        const eAny = s.editlens_any_ai ?? s.editlens_score ?? 0;
+        if (eAny >= 0.55) editedWords += wc;
+        if (sc > peakSent) peakSent = sc;
+        const votes = [s.desklib_score, s.superannotate_score, es]
+          .filter((v) => v !== null && v !== undefined && v >= cfg.agreeThr).length;
+        const baseFlags = (s.flags || []).filter((f) => f !== "high_consensus" && f !== "single_model_high");
+        if (sc >= cfg.flagThr && (votes >= 2 || (mKey === "strict" && eAny >= 0.72))) {
+          baseFlags.unshift("high_consensus");
+        } else if (sc >= cfg.flagThr) {
+          baseFlags.unshift("single_model_high");
+        }
+        return { ...s, ai_score: sc, editlens_score: es ?? 0, models_agree: votes, flags: baseFlags };
+      });
+
+      const serverMatchesMode = isV2 && mt.scoring_mode === mKey;
+      const flaggedPct = serverMatchesMode && mt.flagged_word_pct !== undefined
+        ? mt.flagged_word_pct
+        : (totalWords > 0 ? Math.round(1000 * flaggedWords / totalWords) / 10 : 0);
+      const editedPct = serverMatchesMode && mt.ai_edited_word_pct !== undefined
+        ? mt.ai_edited_word_pct
+        : (totalWords > 0 ? Math.round(1000 * editedWords / totalWords) / 10 : 0);
+      const peakScore = serverMatchesMode && mt.max_window_score !== undefined
+        ? mt.max_window_score
+        : peakSent;
+
+      return {
+        ...raw,
+        overall_ai_score: overall,
+        verdict: deriveVerdict(overall, m.editlens_any_ai ?? m.editlens, m.desklib_academic),
+        models: { ...m, editlens: editVal },
+        metrics: {
+          ...mt,
+          scoring_mode: mKey,
+          flagged_word_pct: flaggedPct,
+          ai_edited_word_pct: editedPct,
+          max_window_score: peakScore,
+        },
+        sentences,
+        _isV2: isV2,
+        _flagThr: cfg.flagThr,
+      };
+    };
 
     let savedUrl = store.get(LS_URL, "");
     if (!savedUrl || (savedUrl.includes("localhost") && !location.hostname.includes("localhost"))) {
@@ -1141,8 +1360,12 @@
     $("endpointInput").value = savedUrl;
     $("apiKeyInput").value = store.get(LS_KEY, "");
     $("draftInput").value = store.get(LS_DRAFT, "");
+    const savedMode = store.get(LS_SMODE, "strict");
+    $("scoringModeSelect").value = SCORING_MODES[savedMode] ? savedMode : "strict";
 
+    let lastRawData = null;
     let lastData = null;
+    let lastTitle = "Báo cáo rà soát";
     let lastScore = null;
     let activeFilter = "all";
     let activeIdx = null;
@@ -1230,8 +1453,9 @@
     const getBaseUrl = () => $("endpointInput").value.trim().replace(/\/+$/, "");
     const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     const pct = (v) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : `${Math.round(v * 100)}%`;
-    const tierOf = (s) => {
-      if (s > 0.65) return { key: "ai", stroke: "var(--ai-line)", cls: "sent-ai", ink: "var(--ai-ink)" };
+    const tierOf = (s, thrOverride = null) => {
+      const thr = thrOverride ?? (SCORING_MODES[$("scoringModeSelect")?.value]?.flagThr ?? 0.55);
+      if (s >= thr) return { key: "ai", stroke: "var(--ai-line)", cls: "sent-ai", ink: "var(--ai-ink)" };
       if (s >= 0.30) return { key: "mixed", stroke: "var(--mixed-line)", cls: "sent-mixed", ink: "var(--mixed-ink)" };
       return { key: "human", stroke: "var(--human-line)", cls: "sent-human", ink: "var(--human-ink)" };
     };
@@ -1289,6 +1513,7 @@
           text,
           deep_scan: $("deepScanToggle").checked,
           strip_latex: $("stripLatexToggle").checked,
+          scoring_mode: $("scoringModeSelect").value,
         }),
       }, 60000);
       if (!res.ok) {
@@ -1329,7 +1554,11 @@
       $("inspText").textContent = `“${s.text}”`;
       $("inspDesklib").textContent = pct(s.desklib_score);
       $("inspSA").textContent = pct(s.superannotate_score);
-      $("inspEdit").textContent = pct(s.editlens_score);
+      if (s.editlens_any_ai !== null && s.editlens_any_ai !== undefined && s.editlens_expected !== null && s.editlens_expected !== undefined) {
+        $("inspEdit").textContent = `${pct(s.editlens_any_ai)} (exp ${pct(s.editlens_expected)})`;
+      } else {
+        $("inspEdit").textContent = pct(s.editlens_score);
+      }
       $("inspPPL").textContent = s.perplexity ? s.perplexity.toFixed(1) : "—";
       const flags = s.flags || [];
       $("inspFlags").innerHTML = flags.length
@@ -1344,6 +1573,7 @@
     const renderHeatmap = () => {
       if (!lastData) return;
       const sents = lastData.sentences || [];
+      const thr = lastData._flagThr ?? 0.55;
       if (!sents.length) {
         $("heatmapBox").innerHTML = `<div class="empty-state">Không có câu nào sau khi lọc LaTeX.</div>`;
         return;
@@ -1353,8 +1583,8 @@
         const flags = s.flags || [];
         const isCons = flags.includes("high_consensus");
         const hasIsm = flags.some((f) => f.startsWith("ai_ism:"));
-        if (activeFilter === "red" && sc <= 0.65) return "";
-        if (activeFilter === "amber" && (sc < 0.30 || sc > 0.65)) return "";
+        if (activeFilter === "red" && sc < thr) return "";
+        if (activeFilter === "amber" && (sc < 0.30 || sc >= thr)) return "";
         if (activeFilter === "consensus" && !isCons) return "";
         if (activeFilter === "ai_ism" && !hasIsm) return "";
         const t = tierOf(sc);
@@ -1375,7 +1605,41 @@
       });
     });
 
-    const renderResult = (d, title = "Báo cáo rà soát", recordHist = true) => {
+    const renderEditLensBuckets = (buckets, anyAi) => {
+      const wrap = $("bucketsWrap");
+      if (!Array.isArray(buckets) || buckets.length < 3) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      const labels = buckets.length === 4
+        ? ["Người", "Chuốt nhẹ", "Sửa mạnh", "AI thuần"]
+        : ["Người", "AI thuần", "AI chuốt"];
+      const colors = buckets.length === 4
+        ? ["hsl(154, 48%, 48%)", "hsl(42, 86%, 60%)", "hsl(24, 86%, 54%)", "hsl(351, 72%, 52%)"]
+        : ["hsl(154, 48%, 48%)", "hsl(351, 72%, 52%)", "hsl(42, 86%, 60%)"];
+      [0, 1, 2, 3].forEach((i) => {
+        const el = $(`bSeg${i}`);
+        if (i < buckets.length) {
+          el.style.width = `${Math.max(0, buckets[i] * 100)}%`;
+          el.style.background = colors[i];
+        } else {
+          el.style.width = "0%";
+        }
+      });
+      $("bucketAnyAiLabel").textContent = `1−P0 = ${pct(anyAi ?? (1 - buckets[0]))}`;
+      $("bucketsLegend").innerHTML = buckets.map((v, i) =>
+        `<span><i style="background:${colors[i]};"></i>${labels[i]} ${Math.round(v * 100)}%</span>`
+      ).join("");
+    };
+
+    const colorClassOf = (pctVal) => pctVal >= 45 ? "ai" : pctVal >= 20 ? "mixed" : "human";
+
+    const renderResult = (raw, title = "Báo cáo rà soát", recordHist = true) => {
+      lastRawData = raw;
+      lastTitle = title;
+      const modeKey = $("scoringModeSelect").value;
+      const d = computeView(raw, modeKey);
       lastData = d;
       activeIdx = null;
       $("inspectorBox").classList.add("hidden");
@@ -1388,7 +1652,7 @@
       $("overallPct").textContent = `${Math.round(overall * 100)}%`;
       $("verdictBadge").textContent = d.verdict || "—";
       $("verdictBadge").className = `tag ${t.key}`;
-      $("modeBadge").textContent = d.mode === "deep_scan" ? "Deep Scan" : "Fast Scan";
+      $("modeBadge").textContent = SCORING_MODES[modeKey]?.label || modeKey;
       $("timingBadge").textContent = d.meta?.timing_ms ? `${d.meta.timing_ms} ms` : "";
 
       if (recordHist && lastScore !== null) {
@@ -1405,11 +1669,32 @@
       setBar("valSA", "barSA", m.superannotate_low_fpr);
       setBar("valEditLens", "barEditLens", m.editlens);
       setBar("valBino", "barBino", m.binoculars);
-      if (d.meta?.editlens_backend) {
-        $("labelEditLens").innerHTML = `EditLens <span class="model-role">· ${esc(d.meta.editlens_backend.split("/").pop())}</span>`;
+      const editSub = d._isV2
+        ? (SCORING_MODES[modeKey].useAnyAi ? "1−P0 · bắt AI chuốt" : "exp/3 · liên tục")
+        : (d.meta?.editlens_backend ? d.meta.editlens_backend.split("/").pop() : "AI chuốt câu");
+      $("labelEditLens").innerHTML = `EditLens <span class="model-role">· ${esc(editSub)}</span>`;
+      renderEditLensBuckets(m.editlens_buckets, m.editlens_any_ai);
+
+      const hint = $("backendHint");
+      if (!d._isV2) {
+        hint.classList.remove("hidden");
+        hint.textContent = "Đã tự bật trọng số sát GPTZero (loại trừ lực kéo của Binoculars 4-bit). Chạy lại Cell 4 trên Kaggle để bật đầy đủ EditLens 1−P0 và biểu đồ 4 mức.";
+      } else {
+        hint.classList.add("hidden");
       }
 
       const mt = d.metrics || {};
+      const flPct = mt.flagged_word_pct ?? 0;
+      const edPct = mt.ai_edited_word_pct ?? 0;
+      const pkPct = Math.round((mt.max_window_score ?? 0) * 100);
+      $("metricFlaggedWords").textContent = `${Math.round(flPct)}%`;
+      $("metricFlaggedWords").className = `metric-v num ${colorClassOf(flPct)}`;
+      $("metricFlaggedHint").textContent = `Ngưỡng ≥ ${Math.round((d._flagThr ?? 0.55) * 100)}% (kiểu Turnitin)`;
+      $("metricEditedWords").textContent = `${Math.round(edPct)}%`;
+      $("metricEditedWords").className = `metric-v num ${colorClassOf(edPct)}`;
+      $("metricPeak").textContent = `${pkPct}%`;
+      $("metricPeak").className = `metric-v num ${colorClassOf(pkPct)}`;
+
       $("metricPPL").textContent = mt.perplexity !== undefined ? mt.perplexity.toFixed(1) : "—";
       $("metricBurst").textContent = mt.burstiness !== undefined ? mt.burstiness.toFixed(2) : "—";
       $("metricWords").textContent = mt.word_count ?? "—";
@@ -1424,6 +1709,10 @@
       $("copyFlaggedBtn").classList.toggle("hidden", flagged === 0);
       $("copyFlaggedBtn").textContent = `Copy ${flagged} câu cần sửa`;
 
+      const thrPct = Math.round((d._flagThr ?? 0.55) * 100);
+      $("legendMixed").textContent = `30–${thrPct}% Pha trộn / chuốt câu`;
+      $("legendAi").textContent = `≥${thrPct}% Nghi ngờ AI`;
+
       renderHeatmap();
 
       if (recordHist) {
@@ -1434,6 +1723,12 @@
         renderHistory();
       }
     };
+
+    $("scoringModeSelect").addEventListener("change", (e) => {
+      store.set(LS_SMODE, e.target.value);
+      if (lastRawData) renderResult(lastRawData, lastTitle, false);
+      renderQueue();
+    });
 
     $("copyFlaggedBtn").addEventListener("click", async () => {
       if (!lastData) return;
@@ -1523,8 +1818,9 @@
         return;
       }
       body.innerHTML = queue.map((item) => {
-        const sc = item.result ? item.result.overall_ai_score : null;
-        const ed = item.result?.models?.editlens ?? null;
+        const view = item.result ? computeView(item.result, $("scoringModeSelect").value) : null;
+        const sc = view ? view.overall_ai_score : null;
+        const ed = view?.models?.editlens ?? null;
         const scColor = sc === null ? "var(--ink-3)" : tierOf(sc).ink;
         const tt =
           item.status === "done" ? `<span class="tag human" style="padding:2px 7px; font-size:10.5px;">Xong</span>` :
