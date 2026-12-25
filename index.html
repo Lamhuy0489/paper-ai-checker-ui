@@ -1,484 +1,952 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Paper AI Checker Studio</title>
+  <title>Paper AI Checker — Editorial Review Studio</title>
+  <meta name="description" content="Không gian rà soát văn bản học thuật và phát hiện AI 5 thành phần (Desklib Academic, SuperAnnotate Low-FPR, EditLens Llama-3.2-3B, GPT-2 PPL, Binoculars). Hỗ trợ lọc LaTeX, tải file PDF/DOCX/TEX và kiểm tra hàng loạt." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f19;
-      --bg-subtle: #111827;
-      --surface: #151c2c;
-      --surface-2: #1b2438;
-      --surface-input: #0e1422;
-      --border: #263148;
-      --border-strong: #344361;
-      --text: #eef2ff;
-      --text-2: #b4c0d8;
-      --text-3: #7c8aa6;
-      --accent: #38bdf8;
-      --accent-2: #6366f1;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.14);
-      --green-border: rgba(16, 185, 129, 0.45);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --amber-border: rgba(245, 158, 11, 0.5);
-      --red: #f43f5e;
-      --red-soft: rgba(244, 63, 94, 0.18);
-      --red-border: rgba(244, 63, 94, 0.65);
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-      --radius: 14px;
+      /* Editorial Warm Alabaster Palette (HSL tuned) */
+      --bg: hsl(40, 24%, 96%);
+      --bg-elevated: hsl(40, 20%, 98%);
+      --surface: hsl(0, 0%, 100%);
+      --surface-muted: hsl(38, 18%, 94%);
+      --border: hsl(36, 15%, 86%);
+      --border-strong: hsl(34, 14%, 76%);
+
+      --ink: hsl(222, 22%, 14%);
+      --ink-2: hsl(220, 12%, 36%);
+      --ink-3: hsl(220, 10%, 52%);
+
+      /* Scholarly Fountain-Pen Cobalt */
+      --accent: hsl(216, 74%, 38%);
+      --accent-hover: hsl(216, 78%, 32%);
+      --accent-soft: hsl(215, 80%, 95%);
+
+      /* Proofreading Highlighter Palette */
+      --human-bg: hsl(152, 46%, 92%);
+      --human-ink: hsl(156, 68%, 24%);
+      --human-line: hsl(154, 48%, 48%);
+
+      --mixed-bg: hsl(41, 92%, 91%);
+      --mixed-ink: hsl(32, 86%, 29%);
+      --mixed-line: hsl(38, 82%, 52%);
+
+      --ai-bg: hsl(353, 86%, 94%);
+      --ai-ink: hsl(350, 68%, 36%);
+      --ai-line: hsl(351, 72%, 54%);
+
+      --shadow-sm: 0 1px 2px hsla(220, 22%, 14%, 0.04);
+      --shadow-sheet: 0 1px 3px hsla(220, 22%, 14%, 0.05), 0 10px 30px -14px hsla(220, 22%, 14%, 0.1);
+      --shadow-pop: 0 12px 32px -6px hsla(220, 22%, 14%, 0.16), 0 2px 6px hsla(220, 22%, 14%, 0.06);
+
+      --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    html[data-theme="light"] {
-      --bg: #f4f6fb;
-      --bg-subtle: #eaeef6;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --surface-input: #f8fafc;
-      --border: #dce3ef;
-      --border-strong: #c3cde0;
-      --text: #0f172a;
-      --text-2: #334155;
-      --text-3: #64748b;
-      --accent: #0284c7;
-      --accent-2: #4f46e5;
-      --accent-soft: rgba(2, 132, 199, 0.1);
-      --green: #059669;
-      --green-soft: rgba(5, 150, 105, 0.1);
-      --green-border: rgba(5, 150, 105, 0.45);
-      --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.12);
-      --amber-border: rgba(217, 119, 6, 0.48);
-      --red: #e11d48;
-      --red-soft: rgba(225, 29, 72, 0.12);
-      --red-border: rgba(225, 29, 72, 0.58);
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-    }
-
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      /* Subtle tactile paper grain texture */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+      color: var(--ink);
       font-size: 14px;
       line-height: 1.5;
+      min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
-    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .mono { font-family: var(--font-mono); }
+    .serif { font-family: var(--font-serif); }
+    .num { font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 
-    .container { max-width: 1480px; margin: 0 auto; padding: 18px 20px 36px; }
+    /* Focus rings */
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    /* Topbar */
+    /* Sticky Top Navigation Bar */
     .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: hsla(40, 24%, 97%, 0.96);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(16px, 3vw, 32px);
+      gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff; font-weight: 800; font-size: 15px; letter-spacing: -0.02em;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
     }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-    .brand p { margin: 1px 0 0; font-size: 12px; color: var(--text-3); }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1;
+    }
 
-    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 12px; border-radius: 999px;
-      background: var(--surface); border: 1px solid var(--border);
-      font-size: 12px; color: var(--text-2);
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
     }
-    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--text-3); flex-shrink: 0; }
-    .dot.ok { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
-    .dot.err { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
-    .dot.busy { background: var(--amber); }
+    .nav-tab {
+      position: relative;
+      height: 100%;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: color 140ms var(--ease);
+    }
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active { color: var(--accent); font-weight: 600; }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .nav-tab.active .tab-count {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
 
-    /* Buttons */
-    button {
-      font-family: inherit; font-size: 12.5px; font-weight: 500;
-      cursor: pointer; border-radius: 9px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text);
-      padding: 7px 12px; transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      position: relative;
     }
-    button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface); }
-    button:active:not(:disabled) { transform: translateY(1px); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff; border: none; font-weight: 600; padding: 9px 18px;
-      display: inline-flex; align-items: center; gap: 8px;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22);
-    }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
-    .btn-danger { color: var(--red); border-color: var(--red-border); background: var(--red-soft); }
-    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-3); }
-    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
-    .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
-
-    /* Cards */
-    .card {
+    .conn-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .conn-trigger:hover { border-color: var(--border-strong); color: var(--ink); }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ink-3);
+      flex-shrink: 0;
+    }
+    .status-dot.ok { background: var(--human-line); }
+    .status-dot.err { background: var(--ai-line); }
+    .status-dot.busy { background: var(--mixed-line); }
+
+    /* Connection Settings Popover */
+    .settings-pop {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(390px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: var(--shadow);
+      box-shadow: var(--shadow-pop);
+      z-index: 60;
+      transform-origin: top right;
+      animation: popIn 160ms var(--ease);
     }
-    .conn-bar { margin-bottom: 16px; padding: 13px 16px; }
-    .conn-grid { display: grid; grid-template-columns: 1.8fr 1fr auto; gap: 10px; align-items: end; }
-    @media (max-width: 860px) { .conn-grid { grid-template-columns: 1fr; } }
-
-    label.field-label {
-      display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--text-3); margin-bottom: 5px;
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    input[type="text"], input[type="url"], input[type="password"], textarea {
-      width: 100%; font-family: inherit; color: var(--text);
-      background: var(--surface-input); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 11px; font-size: 13px;
-      transition: border-color 120ms ease;
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
-    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
-    textarea { resize: vertical; line-height: 1.65; }
-    .key-wrap { display: flex; gap: 6px; }
-    .toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding-bottom: 8px; font-size: 12.5px; color: var(--text-2); }
-    .toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-    .toggles input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
-
-    /* Tabs */
-    .tabs-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    .pop-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+    .field { margin-bottom: 12px; }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 5px;
     }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tab-btn { background: var(--surface-input); color: var(--text-2); border-color: var(--border); font-size: 12.5px; padding: 7px 13px; }
-    .tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
-    .count-badge {
-      display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px;
-      background: var(--surface-2); color: var(--accent); font-size: 11px;
+    .input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 12.5px;
+      transition: border-color 120ms var(--ease), background 120ms var(--ease);
+    }
+    .input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+    .input-row { display: flex; gap: 6px; }
+    .gpu-readout {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    /* Main 2-column layout */
-    .grid-main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-    @media (max-width: 1060px) { .grid-main { grid-template-columns: 1fr; } }
-    .col-stack { display: flex; flex-direction: column; gap: 14px; }
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease), transform 80ms var(--ease);
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--ink); background: var(--bg-elevated); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 8px 18px;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #fff;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--ink-3);
+      padding: 6px 9px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-danger-soft { color: var(--ai-ink); background: var(--ai-bg); border-color: hsla(351, 72%, 54%, 0.25); }
+    .btn-danger-soft:hover:not(:disabled) { background: hsl(353, 82%, 90%); border-color: var(--ai-line); color: var(--ai-ink); }
 
-    /* Editor */
-    .editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .editor-title-input { max-width: 240px; padding: 6px 10px !important; font-size: 12.5px !important; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
-    .editor-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
-    .meta-inline { font-size: 12px; color: var(--text-3); }
-    .meta-inline strong { color: var(--text-2); }
+    /* Main Split Workspace */
+    .workspace {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 20px clamp(16px, 3vw, 32px) 44px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
 
-    /* Spinner */
+    /* Editorial Paper Sheet (single flat elevation — no nested card soup!) */
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sheet);
+      overflow: hidden;
+    }
+    .sheet-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+    .title-input {
+      border: none;
+      background: transparent;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--ink);
+      width: min(260px, 100%);
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+    .title-input::placeholder { color: var(--ink-3); font-style: italic; }
+    .title-input:focus { outline: none; background: var(--surface-muted); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    /* Manuscript Editor */
+    .editor-wrap { position: relative; }
+    .manuscript {
+      width: 100%;
+      min-height: 440px;
+      padding: 22px 24px;
+      border: none;
+      resize: vertical;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.75;
+      display: block;
+    }
+    .manuscript.mono-mode {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .manuscript::placeholder { color: hsl(220, 10%, 66%); font-style: italic; }
+    .manuscript:focus { outline: none; }
+
+    .sheet-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+    .foot-left { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .foot-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .stats-inline { font-size: 12px; color: var(--ink-3); }
+    .stats-inline strong { color: var(--ink-2); font-weight: 600; }
+
+    /* Minimal Toggle Switch */
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch-track {
+      width: 30px;
+      height: 17px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      position: relative;
+      transition: background 160ms var(--ease);
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+      transition: transform 160ms var(--ease);
+    }
+    .switch input:checked + .switch-track { background: var(--accent); }
+    .switch input:checked + .switch-track::after { transform: translateX(13px); }
+
+    /* Alert */
+    .alert {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid hsla(351, 72%, 54%, 0.35);
+      background: var(--ai-bg);
+      color: var(--ai-ink);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    /* History Strip (flat hairline band under left sheet) */
+    .history-band {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+    }
+    .band-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .band-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .history-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hist-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+    .hist-score.human { color: var(--human-ink); font-weight: 600; }
+    .hist-score.mixed { color: var(--mixed-ink); font-weight: 600; }
+    .hist-score.ai { color: var(--ai-ink); font-weight: 600; }
+
+    /* Upload Pane */
+    .upload-body { padding: 20px; }
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 40px 20px;
+      text-align: center;
+      background: var(--bg-elevated);
+      cursor: pointer;
+      transition: border-color 150ms var(--ease), background 150ms var(--ease);
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone svg { color: var(--accent); margin-bottom: 10px; }
+    .dropzone h2 { margin: 0 0 4px; font-family: var(--font-serif); font-size: 19px; font-weight: 500; }
+    .dropzone p { margin: 0 0 14px; font-size: 12.5px; color: var(--ink-3); }
+    .upload-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 600px) { .upload-opts { grid-template-columns: 1fr; } }
+    .opt-row { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; cursor: pointer; }
+    .opt-row input { accent-color: var(--accent); margin-top: 3px; }
+    .opt-row strong { display: block; color: var(--ink); font-weight: 600; }
+    .opt-row span { color: var(--ink-3); font-size: 12px; }
+    .upload-log {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      max-height: 110px;
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+
+    /* Batch Ledger Table */
+    .batch-body { padding: 0; }
+    .prog-strip {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--accent-soft);
+    }
+    .prog-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+    .prog-track { height: 5px; border-radius: 999px; background: hsla(216, 74%, 38%, 0.16); overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--accent); transition: width 220ms var(--ease); }
+
+    .table-scroll { overflow-x: auto; max-height: 490px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-elevated);
+      color: var(--ink-3);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+    tbody tr { cursor: pointer; transition: background 110ms var(--ease); }
+    tbody tr:hover { background: var(--bg-elevated); }
+    tbody tr.row-selected { background: var(--accent-soft); }
+    .td-name { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    /* RIGHT PANE: Seamless Editorial Report (hairline divisions, zero nested boxes!) */
+    .report-section { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+    .report-section:last-child { border-bottom: none; }
+
+    .verdict-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .report-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
+    }
+
+    .score-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+    }
+    .ring-wrap { position: relative; width: 118px; height: 118px; flex-shrink: 0; }
+    .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-val { font-size: 28px; font-weight: 700; letter-spacing: -0.04em; color: var(--ink); line-height: 1; }
+    .ring-sub { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin-top: 4px; }
+
+    .models-list { flex: 1; min-width: 240px; }
+    .verdict-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--ink-2);
+    }
+    .tag.human { background: var(--human-bg); color: var(--human-ink); }
+    .tag.mixed { background: var(--mixed-bg); color: var(--mixed-ink); }
+    .tag.ai { background: var(--ai-bg); color: var(--ai-ink); }
+
+    .model-row { margin-bottom: 9px; }
+    .model-row:last-child { margin-bottom: 0; }
+    .model-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .model-name { font-weight: 500; color: var(--ink); }
+    .model-role { color: var(--ink-3); font-weight: 400; font-size: 11.5px; }
+    .model-pct { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .bar-track { height: 6px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 360ms var(--ease); }
+
+    /* Inline Metrics Strip (hairline grid, no boxed cards) */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 0;
+    }
+    .metric-col {
+      padding: 15px 20px;
+      border-right: 1px solid var(--border);
+    }
+    .metric-col:last-child { border-right: none; }
+    .metric-k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
+    .metric-v { font-family: var(--font-mono); font-size: 21px; font-weight: 600; color: var(--ink); margin-top: 2px; letter-spacing: -0.02em; }
+    .metric-h { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+
+    /* AI-isms */
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .ism-chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--mixed-bg);
+      color: var(--mixed-ink);
+      border: 1px solid hsla(38, 82%, 52%, 0.28);
+    }
+
+    /* Proofread Heatmap */
+    .hm-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .filter-pill {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 120ms var(--ease), color 120ms var(--ease);
+    }
+    .filter-pill:hover { background: var(--surface-muted); color: var(--ink); }
+    .filter-pill.active { background: var(--ink); color: #fff; }
+
+    .heatmap-prose {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 2.02;
+      color: var(--ink);
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .sent {
+      display: inline;
+      padding: 2px 5px;
+      margin: 0 1px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: filter 100ms var(--ease);
+    }
+    .sent:hover { filter: brightness(0.95); }
+    .sent-human { background: var(--human-bg); border-bottom: 1.5px solid var(--human-line); }
+    .sent-mixed { background: var(--mixed-bg); border-bottom: 1.5px solid var(--mixed-line); }
+    .sent-ai { background: var(--ai-bg); border-bottom: 2px solid var(--ai-line); }
+    .sent-cons { border-bottom-style: double; border-bottom-width: 4px; }
+    .sent-active { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+    /* Margin Inspector */
+    .inspector {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      animation: fadeUp 160ms var(--ease);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .insp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+    .insp-quote { margin: 0 0 10px; font-family: var(--font-serif); font-size: 14.5px; font-style: italic; color: var(--ink-2); line-height: 1.6; }
+    .insp-scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .insp-scores strong { color: var(--ink); }
+
     .spinner {
-      width: 14px; height: 14px; border-radius: 999px;
-      border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.38);
+      border-top-color: #fff;
       animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Error / Info Banner */
-    .alert {
-      border-radius: 10px; padding: 10px 13px; font-size: 12.5px;
-      border: 1px solid var(--red-border); background: var(--red-soft); color: var(--text);
+    .empty-state {
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.6;
+      padding: 18px 0;
     }
 
-    /* Dropzone */
-    .dropzone {
-      border: 2px dashed var(--border-strong); border-radius: 14px;
-      padding: 34px 20px; text-align: center; background: var(--surface-input);
-      cursor: pointer; transition: border-color 140ms ease, background 140ms ease;
+    @media (max-width: 720px) {
+      .topbar { height: auto; flex-wrap: wrap; padding: 10px 16px; }
+      .nav-tabs { order: 3; width: 100%; overflow-x: auto; }
+      .nav-tab { padding: 10px 10px; }
+      .metrics-strip { grid-template-columns: 1fr; }
+      .metric-col { border-right: none; border-bottom: 1px solid var(--border); }
+      .metric-col:last-child { border-bottom: none; }
     }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
-    .dropzone .dz-icon { font-size: 30px; margin-bottom: 6px; }
-    .dropzone p { margin: 4px 0; }
-    .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-    @media (max-width: 600px) { .opt-grid { grid-template-columns: 1fr; } }
-    .opt-card {
-      display: flex; gap: 9px; align-items: flex-start; padding: 10px 12px;
-      border-radius: 10px; background: var(--surface-input); border: 1px solid var(--border);
-      cursor: pointer; font-size: 12px;
-    }
-    .opt-card strong { display: block; color: var(--text); margin-bottom: 2px; }
-    .opt-card span { color: var(--text-3); }
-    .upload-log {
-      background: var(--surface-input); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; font-size: 11.5px; color: var(--text-3);
-      min-height: 54px; max-height: 130px; overflow-y: auto; margin-bottom: 12px;
-    }
-
-    /* Queue Table */
-    .table-wrap {
-      border: 1px solid var(--border); border-radius: 11px; overflow: auto;
-      max-height: 410px; background: var(--surface-input);
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    thead th {
-      position: sticky; top: 0; background: var(--surface-2); color: var(--text-3);
-      font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
-      padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border);
-    }
-    tbody td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: var(--surface-2); }
-    .td-title { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-    .text-right { text-align: right; }
-    .text-center { text-align: center; }
-
-    /* Progress bar */
-    .prog-wrap { margin: 8px 0 10px; }
-    .prog-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-3); margin-bottom: 5px; }
-    .prog-track { height: 7px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
-    .prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 220ms ease; }
-
-    /* Hero Score Card */
-    .score-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-    .score-title { font-size: 13px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .score-body { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
-    .gauge-box { position: relative; width: 126px; height: 126px; flex-shrink: 0; }
-    .gauge-box svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .gauge-center {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-    }
-    .gauge-pct { font-size: 27px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-    .gauge-sub { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-top: 2px; }
-
-    .models-col { flex: 1; min-width: 240px; }
-    .badges-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 12px; }
-    .badge {
-      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
-    }
-    .badge.green { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
-    .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
-    .badge.red { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
-
-    .bar-row { margin-bottom: 9px; }
-    .bar-row:last-child { margin-bottom: 0; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: var(--text-2); }
-    .bar-label .sub { color: var(--text-3); font-size: 11px; }
-    .bar-track { height: 8px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 320ms ease; }
-
-    /* Metrics row */
-    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .metric-card { padding: 12px 14px; }
-    .metric-card .k { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
-    .metric-card .v { font-size: 22px; font-weight: 700; margin-top: 2px; letter-spacing: -0.02em; }
-    .metric-card .h { font-size: 11px; color: var(--text-3); }
-
-    /* Tags */
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
-    .chip {
-      padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
-      background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border);
-    }
-    .chip-ok { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
-    .chip-red { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
-    .chip-neutral { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
-
-    /* Heatmap */
-    .hm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .hm-head h2 { margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
-    .hm-head p { margin: 2px 0 0; font-size: 11.5px; color: var(--text-3); }
-    .filter-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
-
-    .heatmap-box {
-      min-height: 200px; max-height: 380px; overflow-y: auto;
-      padding: 16px; border-radius: 12px;
-      background: var(--surface-input); border: 1px solid var(--border);
-      font-size: 14px; line-height: 2;
-      color: var(--text);
-    }
-    .sent {
-      display: inline; cursor: pointer; padding: 2px 6px; margin: 0 1px;
-      border-radius: 6px; transition: filter 100ms ease;
-    }
-    .sent:hover { filter: brightness(1.12); }
-    .sent-green { background: var(--green-soft); border-bottom: 2px solid var(--green-border); }
-    .sent-amber { background: var(--amber-soft); border-bottom: 2px solid var(--amber-border); }
-    .sent-red { background: var(--red-soft); border-bottom: 2px solid var(--red-border); }
-    .sent-cons { box-shadow: 0 0 0 1px var(--red-border); }
-    .sent-active { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-    .inspector {
-      margin-top: 12px; padding: 12px 14px; border-radius: 11px;
-      background: var(--surface-2); border: 1px solid var(--border-strong);
-      font-size: 12px;
-    }
-    .insp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
-    .insp-quote { margin: 0 0 10px; color: var(--text-2); font-style: italic; line-height: 1.55; }
-    .insp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 8px; }
-    @media (max-width: 600px) { .insp-grid { grid-template-columns: repeat(2, 1fr); } }
-    .insp-cell {
-      padding: 6px 9px; border-radius: 8px;
-      background: var(--surface-input); border: 1px solid var(--border); font-size: 11px; color: var(--text-3);
-    }
-    .insp-cell strong { color: var(--text); }
-
-    .section-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .section-title-row span { font-size: 12px; font-weight: 600; color: var(--text-2); }
-    .color-green { color: var(--green); }
-    .color-amber { color: var(--amber); }
-    .color-red { color: var(--red); }
-    .empty-msg { color: var(--text-3); font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- TOP BAR -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">AI</div>
-        <div>
-          <h1>Paper AI Checker Studio</h1>
-          <p>Desklib Academic · SuperAnnotate Low-FPR · EditLens Llama-3.2-3B · GPT-2 PPL · Binoculars 4-bit</p>
-        </div>
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+          <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+          <path d="M2 2l7.586 7.586"/>
+        </svg>
       </div>
-
-      <div class="top-actions">
-        <div class="pill">
-          <span id="healthDot" class="dot"></span>
-          <span id="healthText">Chưa kiểm tra</span>
-        </div>
-        <button id="pingBtn">Ping /health</button>
-        <button id="themeBtn" title="Đổi giao diện Sáng / Tối">☀️</button>
-      </div>
-    </header>
-
-    <!-- CONNECTION + TABS -->
-    <div class="card conn-bar">
-      <div class="conn-grid">
-        <div>
-          <label class="field-label">Backend Endpoint URL (Cloudflare Tunnel)</label>
-          <input id="endpointInput" type="url" class="mono" placeholder="https://xxxx.trycloudflare.com" />
-        </div>
-        <div>
-          <label class="field-label">X-API-Key (tùy chọn)</label>
-          <div class="key-wrap">
-            <input id="apiKeyInput" type="password" class="mono" placeholder="Để trống nếu không khóa" />
-            <button id="toggleKeyBtn" type="button" title="Hiện/Ẩn">👁</button>
-          </div>
-        </div>
-        <div class="toggles">
-          <label><input id="stripLatexToggle" type="checkbox" checked /> Lọc LaTeX</label>
-          <label><input id="deepScanToggle" type="checkbox" checked /> Deep Scan</label>
-        </div>
-      </div>
-
-      <div class="tabs-row">
-        <div class="tabs">
-          <button data-tab="single" class="tab-btn active">✍️ Soi từng văn bản</button>
-          <button data-tab="upload" class="tab-btn">📁 Up file (.tex/.pdf/.docx/.txt)</button>
-          <button data-tab="batch" class="tab-btn">📋 Hàng đợi batch <span id="queueCountPill" class="count-badge mono">0</span></button>
-        </div>
-        <div id="gpuSummary" class="mono" style="font-size:11.5px; color:var(--text-3);"></div>
-      </div>
+      <h1>Paper AI Checker</h1>
     </div>
 
-    <!-- MAIN 2 COLUMNS -->
-    <div class="grid-main">
-      <!-- LEFT -->
-      <div class="col-stack">
-        <!-- Tab 1: Single -->
-        <div id="tab-single" class="card tab-panel">
-          <div class="editor-head">
-            <input id="singleTitleInput" type="text" class="editor-title-input" placeholder="Tên mục (vd: Abstract v2)" />
-            <div class="btn-group">
-              <button id="sampleAiBtn" class="btn-sm">Mẫu AI LaTeX</button>
-              <button id="sampleHumanBtn" class="btn-sm">Mẫu người viết</button>
-              <button id="splitLatexBtn" class="btn-sm" style="color:var(--accent); border-color:var(--accent);">Tách \section</button>
-              <button id="clearBtn" class="btn-sm btn-danger">Xóa</button>
-            </div>
+    <nav class="nav-tabs" aria-label="Chế độ làm việc">
+      <button type="button" id="nav-single" class="nav-tab active" data-tab="single">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Soi văn bản
+      </button>
+      <button type="button" id="nav-upload" class="nav-tab" data-tab="upload">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Tải file
+      </button>
+      <button type="button" id="nav-batch" class="nav-tab" data-tab="batch">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Hàng đợi <span id="queueCountPill" class="tab-count num">0</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <button type="button" id="connTrigger" class="conn-trigger" aria-expanded="false" aria-controls="settingsPop">
+        <span id="healthDot" class="status-dot"></span>
+        <span id="healthText">Đang kết nối...</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <!-- Settings Popover -->
+      <div id="settingsPop" class="settings-pop hidden" role="dialog" aria-label="Cài đặt kết nối API">
+        <div class="pop-head">
+          <h2>Kết nối Kaggle Backend</h2>
+          <button type="button" id="closePopBtn" class="btn-ghost btn-sm" aria-label="Đóng">✕</button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="endpointInput">Endpoint URL (Cloudflare Tunnel)</label>
+          <input id="endpointInput" type="url" class="input mono" placeholder="https://xxxx.trycloudflare.com" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="apiKeyInput">X-API-Key (tùy chọn)</label>
+          <div class="input-row">
+            <input id="apiKeyInput" type="password" class="input mono" placeholder="Để trống nếu không khóa" />
+            <button type="button" id="toggleKeyBtn" class="btn btn-sm" aria-label="Hiện hoặc ẩn khóa">Hiện</button>
           </div>
+        </div>
+        <div class="input-row" style="justify-content:space-between; align-items:center;">
+          <button type="button" id="resetUrlBtn" class="btn-ghost btn-sm">URL mặc định</button>
+          <button type="button" id="pingBtn" class="btn btn-sm">Kiểm tra /health</button>
+        </div>
+        <div id="gpuSummary" class="gpu-readout">
+          <span>GPU: chưa kiểm tra</span>
+        </div>
+      </div>
+    </div>
+  </header>
 
-          <textarea id="draftInput" rows="15" placeholder="Dán Abstract, Introduction, Discussion hoặc đoạn LaTeX cần kiểm tra vào đây..."></textarea>
-
-          <div class="editor-foot">
-            <div class="meta-inline">
-              <strong id="wordCountLive" class="mono">0</strong> từ · <strong id="charCountLive" class="mono">0</strong> ký tự · Ctrl+Enter
-            </div>
-            <div class="btn-group">
-              <button id="addToQueueBtn">+ Thêm Queue</button>
-              <button id="analyzeBtn" class="btn-primary">
-                <span id="analyzeSpinner" class="spinner hidden"></span>
-                <span id="analyzeLabel">Check AI ngay</span>
-              </button>
-            </div>
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT COLUMN: INPUT -->
+    <section aria-label="Khu vực nhập bản thảo">
+      <!-- TAB 1: SINGLE MANUSCRIPT -->
+      <div id="tab-single" class="sheet tab-panel">
+        <div class="sheet-head">
+          <input id="singleTitleInput" type="text" class="title-input" placeholder="Bản nháp chưa đặt tên" aria-label="Tên bản nháp" />
+          <div class="toolbar">
+            <button type="button" id="fontToggleBtn" class="btn btn-ghost btn-sm" title="Chuyển font Serif / Monospace">LaTeX Mono</button>
+            <button type="button" id="sampleAiBtn" class="btn btn-sm">Mẫu AI</button>
+            <button type="button" id="sampleHumanBtn" class="btn btn-sm">Mẫu người</button>
+            <button type="button" id="splitLatexBtn" class="btn btn-sm">Tách \section</button>
+            <button type="button" id="clearBtn" class="btn btn-ghost btn-sm">Xóa</button>
           </div>
         </div>
 
-        <!-- Tab 2: Upload -->
-        <div id="tab-upload" class="card tab-panel hidden">
-          <div id="dropzone" class="dropzone">
+        <div class="editor-wrap">
+          <label for="draftInput" class="sr-only">Nội dung bản thảo cần kiểm tra</label>
+          <textarea id="draftInput" class="manuscript" placeholder="Dán Abstract, Introduction, Discussion hoặc đoạn LaTeX cần rà soát tại đây..."></textarea>
+        </div>
+
+        <div class="sheet-foot">
+          <div class="foot-left">
+            <label class="switch">
+              <input id="stripLatexToggle" type="checkbox" checked />
+              <span class="switch-track"></span>
+              Lọc LaTeX
+            </label>
+            <label class="switch">
+              <input id="deepScanToggle" type="checkbox" checked />
+              <span class="switch-track"></span>
+              Deep Scan
+            </label>
+            <span class="stats-inline num"><strong id="wordCountLive">0</strong> từ</span>
+          </div>
+          <div class="foot-right">
+            <button type="button" id="addToQueueBtn" class="btn">+ Hàng đợi</button>
+            <button type="button" id="analyzeBtn" class="btn btn-primary">
+              <span id="analyzeSpinner" class="spinner hidden" aria-hidden="true"></span>
+              <span id="analyzeLabel">Kiểm tra AI</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: FILE UPLOAD -->
+      <div id="tab-upload" class="sheet tab-panel hidden">
+        <div class="sheet-head">
+          <span class="title-input" style="cursor:default;">Tải tài liệu lên để rà soát</span>
+          <span class="stats-inline">.tex · .pdf · .docx · .txt · .md · .csv · .json</span>
+        </div>
+        <div class="upload-body">
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Kéo thả hoặc chọn file">
             <input id="fileInput" type="file" multiple accept=".tex,.txt,.md,.pdf,.docx,.csv,.json" class="hidden" />
-            <div class="dz-icon">📄</div>
-            <p style="font-weight:600; font-size:14.5px;">Kéo thả 1 hoặc nhiều file vào đây</p>
-            <p style="font-size:12px; color:var(--text-3);">Hỗ trợ <span class="mono" style="color:var(--accent);">.tex · .pdf · .docx · .txt · .md · .csv · .json</span> (đọc trực tiếp trên máy bạn)</p>
-            <button id="browseBtn" type="button" class="btn-primary" style="margin-top:12px;">Chọn file từ máy</button>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <h2>Kéo thả một hoặc nhiều file vào đây</h2>
+            <p>PDF và DOCX được trích xuất trực tiếp ngay trên trình duyệt của bạn.</p>
+            <button type="button" id="browseBtn" class="btn btn-primary">Chọn file từ máy tính</button>
           </div>
 
-          <div class="opt-grid">
-            <label class="opt-card">
-              <input id="autoSplitTexToggle" type="checkbox" checked style="accent-color:var(--accent); margin-top:2px;" />
+          <div class="upload-opts">
+            <label class="opt-row">
+              <input id="autoSplitTexToggle" type="checkbox" checked />
               <div>
                 <strong>Tự tách mục LaTeX (\section{})</strong>
-                <span>Mỗi phần paper thành 1 dòng riêng trong hàng đợi</span>
+                <span>Mỗi chương thành 1 dòng riêng trong hàng đợi</span>
               </div>
             </label>
-            <label class="opt-card">
-              <input id="autoSplitParaToggle" type="checkbox" style="accent-color:var(--accent-2); margin-top:2px;" />
+            <label class="opt-row">
+              <input id="autoSplitParaToggle" type="checkbox" />
               <div>
-                <strong>Tự chia theo đoạn (~300 từ)</strong>
-                <span>Hữu ích cho file PDF/DOCX/TXT dài</span>
+                <strong>Chia đoạn dài (~300 từ)</strong>
+                <span>Tối ưu cho tài liệu PDF / DOCX nhiều trang</span>
               </div>
             </label>
           </div>
 
-          <div id="uploadLog" class="upload-log mono">Sẵn sàng nhận file. Thư viện PDF/DOCX chỉ tải khi bạn up file PDF/DOCX nên trang mở rất nhanh.</div>
+          <div id="uploadLog" class="upload-log">Sẵn sàng nhận file. Thư viện PDF/DOCX chỉ tải khi cần để trang luôn mở tức thì.</div>
 
-          <div class="section-title-row">
-            <span>Hoặc dán nhiều đoạn cách nhau bằng dòng <code class="mono">---</code></span>
-            <button id="loadMultiIntoQueueBtn" class="btn-sm">+ Tách vào Queue</button>
+          <div class="band-head">
+            <span class="band-label">Dán nhiều đoạn (ngăn bằng dòng ---)</span>
+            <button type="button" id="loadMultiIntoQueueBtn" class="btn btn-sm">+ Thêm vào hàng đợi</button>
           </div>
-          <textarea id="multiPasteInput" rows="4" placeholder="Đoạn 1...&#10;---&#10;Đoạn 2...&#10;---&#10;Đoạn 3..."></textarea>
+          <label for="multiPasteInput" class="sr-only">Dán nhiều đoạn</label>
+          <textarea id="multiPasteInput" class="input serif" rows="5" style="font-size:14.5px;" placeholder="Đoạn 1...&#10;---&#10;Đoạn 2...&#10;---&#10;Đoạn 3..."></textarea>
         </div>
+      </div>
 
-        <!-- Tab 3: Batch Queue -->
-        <div id="tab-batch" class="card tab-panel hidden">
-          <div class="editor-head">
-            <div>
-              <strong style="font-size:14px;">Hàng đợi kiểm tra</strong>
-              <div style="font-size:11.5px; color:var(--text-3);">Bấm từng dòng để xem chi tiết Heatmap bên phải</div>
-            </div>
-            <div class="btn-group">
-              <button id="runBatchBtn" class="btn-primary btn-sm">▶ Check tất cả</button>
-              <button id="stopBatchBtn" class="btn-sm btn-danger hidden">■ Dừng</button>
-              <button id="exportCsvBtn" class="btn-sm">CSV</button>
-              <button id="exportJsonBtn" class="btn-sm">JSON</button>
-              <button id="clearQueueBtn" class="btn-sm btn-danger">Xóa</button>
-            </div>
+      <!-- TAB 3: BATCH QUEUE -->
+      <div id="tab-batch" class="sheet tab-panel hidden">
+        <div class="sheet-head">
+          <span class="title-input" style="cursor:default;">Hàng đợi kiểm tra hàng loạt</span>
+          <div class="toolbar">
+            <button type="button" id="runBatchBtn" class="btn btn-primary btn-sm">Chạy tất cả</button>
+            <button type="button" id="stopBatchBtn" class="btn btn-danger-soft btn-sm hidden">Dừng</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-sm">Xuất CSV</button>
+            <button type="button" id="exportJsonBtn" class="btn btn-sm">JSON</button>
+            <button type="button" id="clearQueueBtn" class="btn btn-ghost btn-sm">Xóa</button>
           </div>
-
-          <div id="batchProgressWrap" class="prog-wrap hidden">
-            <div class="prog-meta mono"><span id="batchProgressLabel">Đang chạy...</span><span id="batchProgressPct">0%</span></div>
+        </div>
+        <div class="batch-body">
+          <div id="batchProgressWrap" class="prog-strip hidden">
+            <div class="prog-meta mono"><span id="batchProgressLabel">Đang chấm...</span><span id="batchProgressPct" class="num">0%</span></div>
             <div class="prog-track"><div id="batchProgressBar" class="prog-fill" style="width:0%"></div></div>
           </div>
 
-          <div class="table-wrap">
+          <div class="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -487,184 +955,185 @@
                   <th class="text-right">AI %</th>
                   <th class="text-right">EditLens</th>
                   <th class="text-center">TT</th>
-                  <th class="text-right">Tác vụ</th>
+                  <th class="text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="queueTableBody">
-                <tr><td colspan="6" class="text-center" style="padding:32px; color:var(--text-3);">Chưa có mục nào. Qua tab <b>Up file</b> hoặc bấm <b>+ Thêm Queue</b>!</td></tr>
+                <tr><td colspan="6" class="text-center" style="padding:40px 20px; color:var(--ink-3);">Chưa có mục nào. Dùng tab <strong>Tải file</strong> hoặc bấm <strong>+ Hàng đợi</strong> ở bản thảo.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
-
-        <div id="errorBox" class="alert hidden"></div>
-
-        <!-- Revision History -->
-        <div class="card">
-          <div class="section-title-row">
-            <span>Lịch sử quét gần đây</span>
-            <button id="clearHistoryBtn" class="btn-ghost btn-sm">Xóa lịch sử</button>
-          </div>
-          <div id="historyList" class="chips">
-            <span class="empty-msg">Chưa có lượt quét nào — chạy Check AI để theo dõi độ giảm điểm qua từng bản sửa.</span>
-          </div>
-        </div>
       </div>
 
-      <!-- RIGHT -->
-      <div class="col-stack">
-        <!-- Hero Score Card -->
-        <div class="card">
-          <div class="score-head">
-            <span id="currentResultTitle" class="score-title">Chưa có kết quả</span>
-            <button id="copyFlaggedBtn" class="btn-sm btn-danger hidden">📋 Copy câu đỏ/vàng</button>
-          </div>
+      <div id="errorBox" class="alert hidden" role="alert"></div>
 
-          <div class="score-body">
-            <div class="gauge-box">
-              <svg viewBox="0 0 120 120">
-                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--bg-subtle)" stroke-width="11" />
-                <circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="11"
-                  stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
-                  style="transition: stroke-dashoffset 400ms ease, stroke 250ms ease;" />
-              </svg>
-              <div class="gauge-center">
-                <span id="overallPct" class="gauge-pct mono">--%</span>
-                <span class="gauge-sub">AI Score</span>
-              </div>
-            </div>
-
-            <div class="models-col">
-              <div class="badges-row">
-                <span id="verdictBadge" class="badge">Chờ quét</span>
-                <span id="deltaBadge" class="badge hidden mono"></span>
-                <span id="modeBadge" class="badge mono">mode: —</span>
-                <span id="timingBadge" class="mono" style="font-size:11px; color:var(--text-3);"></span>
-              </div>
-
-              <div class="bar-row">
-                <div class="bar-label"><span>Desklib Academic</span><span id="valDesklib" class="mono">—</span></div>
-                <div class="bar-track"><div id="barDesklib" class="bar-fill" style="width:0%; background:#38bdf8;"></div></div>
-              </div>
-              <div class="bar-row">
-                <div class="bar-label"><span>SuperAnnotate Low-FPR <span class="sub">(chống báo oan ESL)</span></span><span id="valSA" class="mono">—</span></div>
-                <div class="bar-track"><div id="barSA" class="bar-fill" style="width:0%; background:#10b981;"></div></div>
-              </div>
-              <div class="bar-row">
-                <div class="bar-label"><span id="labelEditLens">EditLens <span class="sub">(AI chuốt câu)</span></span><span id="valEditLens" class="mono">—</span></div>
-                <div class="bar-track"><div id="barEditLens" class="bar-fill" style="width:0%; background:#f59e0b;"></div></div>
-              </div>
-              <div class="bar-row">
-                <div class="bar-label"><span>Binoculars Zero-Shot <span class="sub">(Falcon-7B 4-bit)</span></span><span id="valBino" class="mono">—</span></div>
-                <div class="bar-track"><div id="barBino" class="bar-fill" style="width:0%; background:#818cf8;"></div></div>
-              </div>
-            </div>
-          </div>
+      <!-- Revision History -->
+      <div class="history-band">
+        <div class="band-head">
+          <span class="band-label">Lịch sử bản nháp</span>
+          <button type="button" id="clearHistoryBtn" class="btn-ghost btn-sm">Xóa lịch sử</button>
         </div>
-
-        <!-- Metrics -->
-        <div class="metrics-grid">
-          <div class="card metric-card">
-            <div class="k">Perplexity</div>
-            <div id="metricPPL" class="v mono">—</div>
-            <div class="h">Thấp = dễ đoán</div>
-          </div>
-          <div class="card metric-card">
-            <div class="k">Burstiness</div>
-            <div id="metricBurst" class="v mono">—</div>
-            <div class="h">Cao = tự nhiên hơn</div>
-          </div>
-          <div class="card metric-card">
-            <div class="k">Số từ đã chấm</div>
-            <div id="metricWords" class="v mono">—</div>
-            <div class="h">Sau lọc LaTeX</div>
-          </div>
-        </div>
-
-        <!-- AI-isms -->
-        <div class="card">
-          <div class="section-title-row">
-            <span>Cụm từ AI-isms phát hiện</span>
-            <span id="aiIsmsCount" class="mono" style="font-size:11.5px; color:var(--text-3);">0 từ</span>
-          </div>
-          <div id="aiIsmsBox" class="chips">
-            <span class="empty-msg">Chạy kiểm tra để phát hiện các từ khóa LLM lạm dụng.</span>
-          </div>
-        </div>
-
-        <!-- Heatmap -->
-        <div class="card">
-          <div class="hm-head">
-            <div>
-              <h2>Heatmap từng câu</h2>
-              <p>Xanh &lt;30% · Vàng 30–65% · Đỏ &gt;65% (viền đậm = ≥2 model đồng thuận)</p>
-            </div>
-            <div class="btn-group">
-              <button data-filter="all" class="btn-sm filter-btn active">Tất cả</button>
-              <button data-filter="red" class="btn-sm filter-btn">Đỏ</button>
-              <button data-filter="amber" class="btn-sm filter-btn">Vàng</button>
-              <button data-filter="consensus" class="btn-sm filter-btn">Đồng thuận</button>
-              <button data-filter="ai_ism" class="btn-sm filter-btn">AI-ism</button>
-            </div>
-          </div>
-
-          <div id="heatmapBox" class="heatmap-box">
-            <span class="empty-msg">Dán văn bản hoặc up file ở cột trái rồi bấm <b>Check AI ngay</b> để soi từng câu.</span>
-          </div>
-
-          <div id="inspectorBox" class="inspector hidden">
-            <div class="insp-top">
-              <strong style="font-size:12px;">Chi tiết câu đang chọn</strong>
-              <span id="inspScore" class="mono" style="font-weight:700; font-size:13px;"></span>
-            </div>
-            <p id="inspText" class="insp-quote"></p>
-            <div class="insp-grid mono">
-              <div class="insp-cell">Desklib: <strong id="inspDesklib">—</strong></div>
-              <div class="insp-cell">SuperAnn: <strong id="inspSA">—</strong></div>
-              <div class="insp-cell">EditLens: <strong id="inspEdit">—</strong></div>
-              <div class="insp-cell">PPL: <strong id="inspPPL">—</strong></div>
-            </div>
-            <div id="inspFlags" class="chips"></div>
-          </div>
+        <div id="historyList" class="history-chips">
+          <span style="font-size:12px; color:var(--ink-3);">Chưa có lượt quét nào — sau khi kiểm tra, điểm các bản nháp sẽ lưu lại để bạn đối chiếu.</span>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
+
+    <!-- RIGHT COLUMN: EDITORIAL REPORT -->
+    <aside class="sheet" aria-label="Kết quả phân tích AI">
+      <!-- Score & Models -->
+      <section class="report-section">
+        <div class="verdict-row">
+          <h2 id="currentResultTitle" class="report-title">Báo cáo rà soát</h2>
+          <button type="button" id="copyFlaggedBtn" class="btn btn-danger-soft btn-sm hidden">Copy câu cần sửa</button>
+        </div>
+
+        <div class="score-hero">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="var(--surface-muted)" stroke-width="9" />
+              <circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="9"
+                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                style="transition: stroke-dashoffset 420ms var(--ease), stroke 220ms var(--ease);" />
+            </svg>
+            <div class="ring-center">
+              <span id="overallPct" class="ring-val num">--%</span>
+              <span class="ring-sub">Điểm AI</span>
+            </div>
+          </div>
+
+          <div class="models-list">
+            <div class="verdict-badges">
+              <span id="verdictBadge" class="tag">Chờ kiểm tra</span>
+              <span id="deltaBadge" class="tag hidden mono num"></span>
+              <span id="modeBadge" class="tag mono">mode: —</span>
+              <span id="timingBadge" class="mono num" style="font-size:11px; color:var(--ink-3);"></span>
+            </div>
+
+            <div class="model-row">
+              <div class="model-meta">
+                <span class="model-name">Desklib Academic <span class="model-role">· văn học thuật</span></span>
+                <span id="valDesklib" class="model-pct num">—</span>
+              </div>
+              <div class="bar-track"><div id="barDesklib" class="bar-fill" style="width:0%; background:hsl(216, 74%, 44%);"></div></div>
+            </div>
+            <div class="model-row">
+              <div class="model-meta">
+                <span class="model-name">SuperAnnotate Low-FPR <span class="model-role">· mỏ neo ESL</span></span>
+                <span id="valSA" class="model-pct num">—</span>
+              </div>
+              <div class="bar-track"><div id="barSA" class="bar-fill" style="width:0%; background:hsl(154, 52%, 40%);"></div></div>
+            </div>
+            <div class="model-row">
+              <div class="model-meta">
+                <span id="labelEditLens" class="model-name">EditLens <span class="model-role">· AI chuốt câu</span></span>
+                <span id="valEditLens" class="model-pct num">—</span>
+              </div>
+              <div class="bar-track"><div id="barEditLens" class="bar-fill" style="width:0%; background:hsl(36, 84%, 48%);"></div></div>
+            </div>
+            <div class="model-row">
+              <div class="model-meta">
+                <span class="model-name">Binoculars Zero-Shot <span class="model-role">· Falcon-7B 4-bit</span></span>
+                <span id="valBino" class="model-pct num">—</span>
+              </div>
+              <div class="bar-track"><div id="barBino" class="bar-fill" style="width:0%; background:hsl(228, 56%, 50%);"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Metrics Strip -->
+      <section class="report-section metrics-strip" aria-label="Chỉ số ngôn ngữ">
+        <div class="metric-col">
+          <div class="metric-k">Perplexity</div>
+          <div id="metricPPL" class="metric-v num">—</div>
+          <div class="metric-h">Thấp → dễ đoán</div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-k">Burstiness</div>
+          <div id="metricBurst" class="metric-v num">—</div>
+          <div class="metric-h">Cao → tự nhiên</div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-k">Số từ đã chấm</div>
+          <div id="metricWords" class="metric-v num">—</div>
+          <div class="metric-h">Sau khi lọc LaTeX</div>
+        </div>
+      </section>
+
+      <!-- AI-isms -->
+      <section class="report-section">
+        <div class="band-head" style="margin-bottom:4px;">
+          <span class="band-label">Cụm từ AI-isms phát hiện</span>
+          <span id="aiIsmsCount" class="mono num" style="font-size:11.5px; color:var(--ink-3);">0 cụm</span>
+        </div>
+        <div id="aiIsmsBox" class="chips-row">
+          <span style="font-size:12.5px; color:var(--ink-3);">Chạy kiểm tra để rà soát các từ khóa LLM thường lạm dụng.</span>
+        </div>
+      </section>
+
+      <!-- Proofreading Heatmap -->
+      <section class="report-section">
+        <div class="hm-toolbar">
+          <span class="band-label">Bản đồ tô sáng từng câu</span>
+          <div class="filter-pills" role="group" aria-label="Lọc câu">
+            <button type="button" data-filter="all" class="filter-pill active">Tất cả</button>
+            <button type="button" data-filter="red" class="filter-pill">Cao</button>
+            <button type="button" data-filter="amber" class="filter-pill">Trung bình</button>
+            <button type="button" data-filter="consensus" class="filter-pill">Đồng thuận</button>
+            <button type="button" data-filter="ai_ism" class="filter-pill">AI-ism</button>
+          </div>
+        </div>
+
+        <div id="heatmapBox" class="heatmap-prose">
+          <div class="empty-state">Dán bản thảo hoặc tải file ở khung bên trái, sau đó bấm <strong>Kiểm tra AI</strong> (hoặc <span class="mono">Ctrl+Enter</span>) để xem từng câu được đánh dấu như bản biên tập giấy.</div>
+        </div>
+
+        <div class="legend-row">
+          <span><span class="legend-dot" style="background:var(--human-bg); border:1px solid var(--human-line);"></span>&lt;30% Tự nhiên</span>
+          <span><span class="legend-dot" style="background:var(--mixed-bg); border:1px solid var(--mixed-line);"></span>30–65% Pha trộn / chuốt câu</span>
+          <span><span class="legend-dot" style="background:var(--ai-bg); border:1px solid var(--ai-line);"></span>&gt;65% Nghi ngờ AI</span>
+          <span>Gạch đôi = ≥2 model đồng thuận</span>
+        </div>
+
+        <div id="inspectorBox" class="inspector hidden">
+          <div class="insp-head">
+            <strong style="color:var(--ink);">Phân tích câu đang chọn</strong>
+            <span id="inspScore" class="mono num" style="font-weight:700;"></span>
+          </div>
+          <p id="inspText" class="insp-quote"></p>
+          <div class="insp-scores num">
+            <span>Desklib <strong id="inspDesklib">—</strong></span>
+            <span>SuperAnn <strong id="inspSA">—</strong></span>
+            <span>EditLens <strong id="inspEdit">—</strong></span>
+            <span>PPL <strong id="inspPPL">—</strong></span>
+          </div>
+          <div id="inspFlags" class="chips-row" style="margin-top:8px;"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
 
   <script>
     const FALLBACK_BACKEND = "https://indices-beneath-horses-instance.trycloudflare.com";
-    // CRITICAL FIX: only use location.origin when actually served from the trycloudflare tunnel itself!
     const DEFAULT_ENDPOINT = (location.hostname && location.hostname.endsWith(".trycloudflare.com"))
       ? location.origin
       : FALLBACK_BACKEND;
 
     const $ = (id) => document.getElementById(id);
 
-    // Safe localStorage (never crashes in sandboxed iframes)
     const store = {
       get(k, d = "") { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
       set(k, v) { try { localStorage.setItem(k, v); } catch {} },
       del(k) { try { localStorage.removeItem(k); } catch {} },
     };
 
-    const LS_URL = "paic_v2_url";
-    const LS_KEY = "paic_v2_key";
-    const LS_DRAFT = "paic_v2_draft";
-    const LS_HIST = "paic_v2_history";
-    const LS_THEME = "paic_v2_theme";
+    const LS_URL = "paic_v3_url";
+    const LS_KEY = "paic_v3_key";
+    const LS_DRAFT = "paic_v3_draft";
+    const LS_HIST = "paic_v3_history";
 
-    // Theme
-    const applyTheme = (t) => {
-      document.documentElement.setAttribute("data-theme", t);
-      $("themeBtn").textContent = t === "light" ? "🌙" : "☀️";
-      store.set(LS_THEME, t);
-    };
-    applyTheme(store.get(LS_THEME, "dark"));
-    $("themeBtn").addEventListener("click", () => {
-      applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light");
-    });
-
-    // Init fields (ignore stale non-trycloudflare saved URLs like preview iframe origin)
     let savedUrl = store.get(LS_URL, "");
     if (!savedUrl || (savedUrl.includes("localhost") && !location.hostname.includes("localhost"))) {
       savedUrl = DEFAULT_ENDPOINT;
@@ -685,10 +1154,7 @@
       const s = (t || "").trim();
       return s ? s.split(/\s+/).length : 0;
     };
-    const updateCounts = () => {
-      $("wordCountLive").textContent = wordCount($("draftInput").value);
-      $("charCountLive").textContent = $("draftInput").value.length;
-    };
+    const updateCounts = () => { $("wordCountLive").textContent = wordCount($("draftInput").value); };
     updateCounts();
 
     $("endpointInput").addEventListener("input", (e) => store.set(LS_URL, e.target.value.trim()));
@@ -696,20 +1162,47 @@
     $("draftInput").addEventListener("input", (e) => { store.set(LS_DRAFT, e.target.value); updateCounts(); });
     $("toggleKeyBtn").addEventListener("click", () => {
       const inp = $("apiKeyInput");
-      inp.type = inp.type === "password" ? "text" : "password";
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("toggleKeyBtn").textContent = show ? "Ẩn" : "Hiện";
     });
+    $("resetUrlBtn").addEventListener("click", () => {
+      $("endpointInput").value = DEFAULT_ENDPOINT;
+      store.set(LS_URL, DEFAULT_ENDPOINT);
+      pingHealth();
+    });
+
+    // Font mode toggle (Serif manuscript <-> Mono LaTeX)
+    $("fontToggleBtn").addEventListener("click", () => {
+      const isMono = $("draftInput").classList.toggle("mono-mode");
+      $("fontToggleBtn").textContent = isMono ? "Serif Đọc" : "LaTeX Mono";
+    });
+
+    // Settings popover
+    const togglePop = (force) => {
+      const pop = $("settingsPop");
+      const open = typeof force === "boolean" ? force : pop.classList.contains("hidden");
+      pop.classList.toggle("hidden", !open);
+      $("connTrigger").setAttribute("aria-expanded", String(open));
+    };
+    $("connTrigger").addEventListener("click", (e) => { e.stopPropagation(); togglePop(); });
+    $("closePopBtn").addEventListener("click", () => togglePop(false));
+    document.addEventListener("click", (e) => {
+      if (!$("settingsPop").contains(e.target) && !$("connTrigger").contains(e.target)) togglePop(false);
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") togglePop(false); });
 
     // Tabs
     const switchTab = (name) => {
       document.querySelectorAll(".tab-panel").forEach((el) => el.classList.add("hidden"));
       $("tab-" + name).classList.remove("hidden");
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
     };
-    document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.querySelectorAll(".nav-tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
     // Samples
     $("sampleAiBtn").addEventListener("click", () => {
-      $("singleTitleInput").value = "Mẫu AI LaTeX";
+      $("singleTitleInput").value = "Mẫu AI học thuật";
       $("draftInput").value =
         `\\section{Introduction}\n` +
         `In recent years, deep learning has played a pivotal role in transforming the intricate landscape of medical imaging \\cite{smith2023}. ` +
@@ -720,7 +1213,7 @@
       updateCounts();
     });
     $("sampleHumanBtn").addEventListener("click", () => {
-      $("singleTitleInput").value = "Thoreau 1854 (Human)";
+      $("singleTitleInput").value = "Thoreau (1854)";
       $("draftInput").value =
         `I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived. ` +
         `I did not wish to live what was not life, living is so dear; nor did I wish to practise resignation, unless it was quite necessary. ` +
@@ -737,59 +1230,55 @@
     const getBaseUrl = () => $("endpointInput").value.trim().replace(/\/+$/, "");
     const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     const pct = (v) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : `${Math.round(v * 100)}%`;
-    const colorOf = (s) => {
-      if (s > 0.65) return { stroke: "var(--red)", cls: "sent-red", txt: "color-red", badge: "red" };
-      if (s >= 0.30) return { stroke: "var(--amber)", cls: "sent-amber", txt: "color-amber", badge: "amber" };
-      return { stroke: "var(--green)", cls: "sent-green", txt: "color-green", badge: "green" };
+    const tierOf = (s) => {
+      if (s > 0.65) return { key: "ai", stroke: "var(--ai-line)", cls: "sent-ai", ink: "var(--ai-ink)" };
+      if (s >= 0.30) return { key: "mixed", stroke: "var(--mixed-line)", cls: "sent-mixed", ink: "var(--mixed-ink)" };
+      return { key: "human", stroke: "var(--human-line)", cls: "sent-human", ink: "var(--human-ink)" };
     };
 
-    const showError = (msg) => {
-      $("errorBox").textContent = msg;
-      $("errorBox").classList.remove("hidden");
-    };
+    const showError = (msg) => { $("errorBox").textContent = msg; $("errorBox").classList.remove("hidden"); };
     const clearError = () => $("errorBox").classList.add("hidden");
-
     const setHealth = (state, msg) => {
-      $("healthDot").className = "dot " + (state === "ok" ? "ok" : state === "err" ? "err" : state === "busy" ? "busy" : "");
+      $("healthDot").className = "status-dot " + (state === "ok" ? "ok" : state === "err" ? "err" : state === "busy" ? "busy" : "");
       $("healthText").textContent = msg;
     };
 
     const fetchWithTimeout = async (url, opts = {}, ms = 45000) => {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), ms);
-      try {
-        return await fetch(url, { ...opts, signal: ctrl.signal });
-      } finally {
-        clearTimeout(timer);
-      }
+      try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+      finally { clearTimeout(timer); }
     };
 
     const pingHealth = async () => {
       const base = getBaseUrl();
-      if (!base) return setHealth("err", "Chưa nhập URL");
-      setHealth("busy", "Đang ping...");
+      if (!base) return setHealth("err", "Chưa có URL");
+      setHealth("busy", "Đang kiểm tra...");
       try {
         const res = await fetchWithTimeout(`${base}/health`, { method: "GET" }, 12000);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
         const m = d.models || {};
         const ok = ["desklib_academic", "superannotate_low_fpr", "editlens", "gpt2_medium", "binoculars"].filter((k) => m[k]).length;
-        setHealth("ok", `Online · ${ok}/5 models · up ${Math.floor((d.uptime_sec || 0) / 60)}m`);
+        setHealth("ok", `Online · ${ok}/5 model`);
         if (m.editlens_backend && m.editlens_backend !== "none") {
-          $("labelEditLens").innerHTML = `EditLens <span class="sub">(${esc(m.editlens_backend.split("/").pop())})</span>`;
+          $("labelEditLens").innerHTML = `EditLens <span class="model-role">· ${esc(m.editlens_backend.split("/").pop())}</span>`;
         }
         const g = d.gpu || {};
-        $("gpuSummary").textContent = Object.entries(g).map(([k, v]) => `${k} ${v.allocated_gib}/${v.total_gib}G`).join("  ·  ");
+        $("gpuSummary").innerHTML = Object.entries(g)
+          .map(([k, v]) => `<span>${esc(k)}: ${v.allocated_gib}/${v.total_gib} GiB</span>`).join("") +
+          `<span>up ${Math.floor((d.uptime_sec || 0) / 60)}m</span>`;
       } catch (err) {
-        const reason = err.name === "AbortError" ? "timeout 12s" : err.message;
-        setHealth("err", `Offline (${reason})`);
+        const reason = err.name === "AbortError" ? "timeout" : err.message;
+        setHealth("err", `Offline`);
+        $("gpuSummary").textContent = `Lỗi kết nối: ${reason}`;
       }
     };
     $("pingBtn").addEventListener("click", pingHealth);
 
     const callAnalyze = async (text) => {
       const base = getBaseUrl();
-      if (!base) throw new Error("Chưa có Endpoint URL.");
+      if (!base) throw new Error("Vui lòng cấu hình Endpoint URL trong nút trạng thái góc phải.");
       const headers = { "Content-Type": "application/json" };
       const key = $("apiKeyInput").value.trim();
       if (key) headers["X-API-Key"] = key;
@@ -814,18 +1303,16 @@
       $(barId).style.width = (v === null || v === undefined) ? "0%" : `${Math.max(0, Math.min(100, v * 100))}%`;
     };
 
-    const getHist = () => {
-      try { return JSON.parse(store.get(LS_HIST, "[]")); } catch { return []; }
-    };
+    const getHist = () => { try { return JSON.parse(store.get(LS_HIST, "[]")); } catch { return []; } };
     const renderHistory = () => {
       const hist = getHist();
       if (!hist.length) {
-        $("historyList").innerHTML = `<span class="empty-msg">Chưa có lượt quét nào — chạy Check AI để theo dõi độ giảm điểm.</span>`;
+        $("historyList").innerHTML = `<span style="font-size:12px; color:var(--ink-3);">Chưa có lượt quét nào — sau khi kiểm tra, điểm các bản nháp sẽ lưu lại để bạn đối chiếu.</span>`;
         return;
       }
       $("historyList").innerHTML = hist.map((h) => {
-        const cls = colorOf(h.score).badge === "red" ? "chip-red" : colorOf(h.score).badge === "amber" ? "chip" : "chip-ok";
-        return `<span class="chip ${cls} mono">${esc(h.title)}: <strong>${Math.round(h.score * 100)}%</strong> (${h.words}w · ${h.time})</span>`;
+        const t = tierOf(h.score).key;
+        return `<span class="hist-item num">${esc(h.title)} <span class="hist-score ${t}">${Math.round(h.score * 100)}%</span> <span style="color:var(--ink-3);">· ${h.words}w</span></span>`;
       }).join("");
     };
     renderHistory();
@@ -835,11 +1322,11 @@
       if (!lastData || !lastData.sentences[idx]) return;
       activeIdx = idx;
       const s = lastData.sentences[idx];
-      const c = colorOf(s.ai_score);
+      const t = tierOf(s.ai_score);
       $("inspectorBox").classList.remove("hidden");
       $("inspScore").textContent = `${Math.round(s.ai_score * 100)}% AI`;
-      $("inspScore").className = `mono ${c.txt}`;
-      $("inspText").textContent = `"${s.text}"`;
+      $("inspScore").style.color = t.ink;
+      $("inspText").textContent = `“${s.text}”`;
       $("inspDesklib").textContent = pct(s.desklib_score);
       $("inspSA").textContent = pct(s.superannotate_score);
       $("inspEdit").textContent = pct(s.editlens_score);
@@ -847,10 +1334,10 @@
       const flags = s.flags || [];
       $("inspFlags").innerHTML = flags.length
         ? flags.map((f) => {
-            const cls = f === "high_consensus" ? "chip-red" : f.startsWith("ai_ism:") ? "chip" : "chip-neutral";
-            return `<span class="chip ${cls} mono">${esc(f)}</span>`;
+            const cls = f === "high_consensus" ? "tag ai" : f.startsWith("ai_ism:") ? "ism-chip" : "tag";
+            return `<span class="${cls} mono" style="font-size:11px;">${esc(f)}</span>`;
           }).join("")
-        : `<span class="empty-msg">Không có cờ cảnh báo</span>`;
+        : `<span style="font-size:12px; color:var(--ink-3);">Không có cờ cảnh báo.</span>`;
       document.querySelectorAll(".sent").forEach((el) => el.classList.toggle("sent-active", Number(el.dataset.idx) === idx));
     };
 
@@ -858,7 +1345,7 @@
       if (!lastData) return;
       const sents = lastData.sentences || [];
       if (!sents.length) {
-        $("heatmapBox").innerHTML = `<span class="empty-msg">Không có câu nào sau khi lọc.</span>`;
+        $("heatmapBox").innerHTML = `<div class="empty-state">Không có câu nào sau khi lọc LaTeX.</div>`;
         return;
       }
       const html = sents.map((s, idx) => {
@@ -870,52 +1357,48 @@
         if (activeFilter === "amber" && (sc < 0.30 || sc > 0.65)) return "";
         if (activeFilter === "consensus" && !isCons) return "";
         if (activeFilter === "ai_ism" && !hasIsm) return "";
-        const c = colorOf(sc);
+        const t = tierOf(sc);
         const tip = `${Math.round(sc * 100)}% AI | EditLens ${pct(s.editlens_score)} | PPL ${s.perplexity || "—"}`;
-        return `<span data-idx="${idx}" title="${esc(tip)}" class="sent ${c.cls} ${isCons ? "sent-cons" : ""} ${activeIdx === idx ? "sent-active" : ""}">${esc(s.text)}</span> `;
+        return `<span data-idx="${idx}" title="${esc(tip)}" class="sent ${t.cls} ${isCons ? "sent-cons" : ""} ${activeIdx === idx ? "sent-active" : ""}">${esc(s.text)}</span> `;
       }).join("");
-      $("heatmapBox").innerHTML = html || `<span class="empty-msg">Không có câu nào khớp bộ lọc này.</span>`;
+      $("heatmapBox").innerHTML = html || `<div class="empty-state">Không có câu nào khớp bộ lọc đang chọn.</div>`;
       $("heatmapBox").querySelectorAll(".sent").forEach((el) => {
         el.addEventListener("click", () => showInspector(Number(el.dataset.idx)));
       });
     };
 
-    document.querySelectorAll(".filter-btn").forEach((btn) => {
+    document.querySelectorAll(".filter-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeFilter = btn.dataset.filter;
-        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.filter === activeFilter));
+        document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("active", b.dataset.filter === activeFilter));
         renderHeatmap();
       });
     });
 
-    const renderResult = (d, title = "Kết quả", recordHist = true) => {
+    const renderResult = (d, title = "Báo cáo rà soát", recordHist = true) => {
       lastData = d;
       activeIdx = null;
       $("inspectorBox").classList.add("hidden");
       $("currentResultTitle").textContent = title;
       const overall = d.overall_ai_score ?? 0;
-      const c = colorOf(overall);
+      const t = tierOf(overall);
 
       $("gaugeArc").style.strokeDashoffset = 314.16 * (1 - Math.max(0, Math.min(1, overall)));
-      $("gaugeArc").style.stroke = c.stroke;
+      $("gaugeArc").style.stroke = t.stroke;
       $("overallPct").textContent = `${Math.round(overall * 100)}%`;
       $("verdictBadge").textContent = d.verdict || "—";
-      $("verdictBadge").className = `badge ${c.badge}`;
-      $("modeBadge").textContent = `mode: ${d.mode || "fast"}`;
+      $("verdictBadge").className = `tag ${t.key}`;
+      $("modeBadge").textContent = d.mode === "deep_scan" ? "Deep Scan" : "Fast Scan";
       $("timingBadge").textContent = d.meta?.timing_ms ? `${d.meta.timing_ms} ms` : "";
 
       if (recordHist && lastScore !== null) {
         const diff = Math.round((overall - lastScore) * 100);
         if (diff !== 0) {
           $("deltaBadge").classList.remove("hidden");
-          $("deltaBadge").textContent = diff < 0 ? `▼ ${diff}%` : `▲ +${diff}%`;
-          $("deltaBadge").className = `badge mono ${diff < 0 ? "green" : "red"}`;
-        } else {
-          $("deltaBadge").classList.add("hidden");
-        }
-      } else {
-        $("deltaBadge").classList.add("hidden");
-      }
+          $("deltaBadge").textContent = diff < 0 ? `↓ ${diff}%` : `↑ +${diff}%`;
+          $("deltaBadge").className = `tag mono num ${diff < 0 ? "human" : "ai"}`;
+        } else $("deltaBadge").classList.add("hidden");
+      } else $("deltaBadge").classList.add("hidden");
 
       const m = d.models || {};
       setBar("valDesklib", "barDesklib", m.desklib_academic);
@@ -923,7 +1406,7 @@
       setBar("valEditLens", "barEditLens", m.editlens);
       setBar("valBino", "barBino", m.binoculars);
       if (d.meta?.editlens_backend) {
-        $("labelEditLens").innerHTML = `EditLens <span class="sub">(${esc(d.meta.editlens_backend.split("/").pop())})</span>`;
+        $("labelEditLens").innerHTML = `EditLens <span class="model-role">· ${esc(d.meta.editlens_backend.split("/").pop())}</span>`;
       }
 
       const mt = d.metrics || {};
@@ -932,26 +1415,21 @@
       $("metricWords").textContent = mt.word_count ?? "—";
 
       const isms = mt.ai_isms_found || [];
-      $("aiIsmsCount").textContent = `${isms.length} từ`;
+      $("aiIsmsCount").textContent = `${isms.length} cụm`;
       $("aiIsmsBox").innerHTML = isms.length
-        ? isms.map((t) => `<span class="chip mono">${esc(t)}</span>`).join("")
-        : `<span class="chip chip-ok">Không phát hiện AI-isms phổ biến</span>`;
+        ? isms.map((w) => `<span class="ism-chip">${esc(w)}</span>`).join("")
+        : `<span class="tag human">Không phát hiện cụm AI-isms phổ biến</span>`;
 
       const flagged = (d.sentences || []).filter((s) => s.ai_score >= 0.30).length;
       $("copyFlaggedBtn").classList.toggle("hidden", flagged === 0);
-      $("copyFlaggedBtn").textContent = `📋 Copy ${flagged} câu đỏ/vàng`;
+      $("copyFlaggedBtn").textContent = `Copy ${flagged} câu cần sửa`;
 
       renderHeatmap();
 
       if (recordHist) {
         lastScore = overall;
         const hist = getHist();
-        hist.unshift({
-          title: (title || "Draft").slice(0, 20),
-          score: overall,
-          words: mt.word_count || 0,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        });
+        hist.unshift({ title: (title || "Nháp").slice(0, 18), score: overall, words: mt.word_count || 0 });
         store.set(LS_HIST, JSON.stringify(hist.slice(0, 8)));
         renderHistory();
       }
@@ -964,34 +1442,33 @@
         .map((s) => `[${Math.round(s.ai_score * 100)}% AI | PPL ${s.perplexity || "-"}] ${s.text}`);
       try {
         await navigator.clipboard.writeText(lines.join("\n\n"));
-        $("copyFlaggedBtn").textContent = "✅ Đã copy!";
+        $("copyFlaggedBtn").textContent = "Đã copy!";
       } catch {
-        $("copyFlaggedBtn").textContent = "Không copy được";
+        $("copyFlaggedBtn").textContent = "Copy lỗi";
       }
-      setTimeout(() => { $("copyFlaggedBtn").textContent = `📋 Copy ${lines.length} câu đỏ/vàng`; }, 1400);
+      setTimeout(() => { $("copyFlaggedBtn").textContent = `Copy ${lines.length} câu cần sửa`; }, 1400);
     });
 
-    // Single Analyze
     const runSingleAnalyze = async () => {
       clearError();
       const text = $("draftInput").value.trim();
       if (!text) return showError("Vui lòng dán văn bản cần kiểm tra.");
-      const title = $("singleTitleInput").value.trim() || "Draft";
+      const title = $("singleTitleInput").value.trim() || "Bản nháp";
       $("analyzeBtn").disabled = true;
       $("analyzeSpinner").classList.remove("hidden");
-      $("analyzeLabel").textContent = "Đang chấm...";
+      $("analyzeLabel").textContent = "Đang rà soát...";
       try {
         const data = await callAnalyze(text);
         renderResult(data, title, true);
         setHealth("ok", `Online · ${data.meta?.timing_ms || "?"}ms`);
       } catch (err) {
-        const msg = err.name === "AbortError" ? "Quá thời gian chờ (60s). Kiểm tra lại tab Kaggle." : err.message;
+        const msg = err.name === "AbortError" ? "Quá thời gian chờ (60s)." : err.message;
         showError(`Không gọi được API (${getBaseUrl()}): ${msg}`);
         setHealth("err", "Lỗi kết nối");
       } finally {
         $("analyzeBtn").disabled = false;
         $("analyzeSpinner").classList.add("hidden");
-        $("analyzeLabel").textContent = "Check AI ngay";
+        $("analyzeLabel").textContent = "Kiểm tra AI";
       }
     };
     $("analyzeBtn").addEventListener("click", runSingleAnalyze);
@@ -999,23 +1476,20 @@
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runSingleAnalyze(); }
     });
 
-    // Queue
+    // Queue & File Upload
     const logUpload = (msg) => {
       const div = document.createElement("div");
       div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
       $("uploadLog").prepend(div);
     };
-
     const addQueueItem = (title, text) => {
       const clean = (text || "").trim();
       if (!clean) return;
-      queue.push({ id: qSeq++, title: title || `Item ${qSeq - 1}`, text: clean, words: wordCount(clean), status: "pending", result: null, error: null });
+      queue.push({ id: qSeq++, title: title || `Mục ${qSeq - 1}`, text: clean, words: wordCount(clean), status: "pending", result: null, error: null });
       renderQueue();
     };
-
     const splitLatexSections = (tex, prefix = "") => {
-      const re = /\\(?:sub)?section\*?\{([^}]+)\}/g;
-      const matches = [...tex.matchAll(re)];
+      const matches = [...tex.matchAll(/\\(?:sub)?section\*?\{([^}]+)\}/g)];
       if (!matches.length) return [{ title: prefix || "Full LaTeX", text: tex }];
       const parts = [];
       const lead = tex.slice(0, matches[0].index).trim();
@@ -1026,7 +1500,6 @@
       });
       return parts;
     };
-
     const splitIntoChunks = (text, prefix = "", target = 300) => {
       const paras = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
       const chunks = [];
@@ -1036,9 +1509,7 @@
         if (buf.length && wc + pw > target) {
           chunks.push({ title: `${prefix}Phần ${chunks.length + 1}`, text: buf.join("\n\n") });
           buf = [p]; wc = pw;
-        } else {
-          buf.push(p); wc += pw;
-        }
+        } else { buf.push(p); wc += pw; }
       }
       if (buf.length) chunks.push({ title: `${prefix}Phần ${chunks.length + 1}`, text: buf.join("\n\n") });
       return chunks;
@@ -1048,28 +1519,28 @@
       $("queueCountPill").textContent = queue.length;
       const body = $("queueTableBody");
       if (!queue.length) {
-        body.innerHTML = `<tr><td colspan="6" class="text-center" style="padding:32px; color:var(--text-3);">Chưa có mục nào. Qua tab <b>Up file</b> hoặc bấm <b>+ Thêm Queue</b>!</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" class="text-center" style="padding:40px 20px; color:var(--ink-3);">Chưa có mục nào. Dùng tab <strong>Tải file</strong> hoặc bấm <strong>+ Hàng đợi</strong>.</td></tr>`;
         return;
       }
       body.innerHTML = queue.map((item) => {
         const sc = item.result ? item.result.overall_ai_score : null;
         const ed = item.result?.models?.editlens ?? null;
-        const scCls = sc === null ? "" : colorOf(sc).txt;
+        const scColor = sc === null ? "var(--ink-3)" : tierOf(sc).ink;
         const tt =
-          item.status === "done" ? `<span class="chip chip-ok" style="padding:2px 7px; font-size:10.5px;">OK</span>` :
-          item.status === "running" ? `<span class="chip" style="padding:2px 7px; font-size:10.5px;">...</span>` :
-          item.status === "error" ? `<span class="chip chip-red" style="padding:2px 7px; font-size:10.5px;" title="${esc(item.error || "")}">Lỗi</span>` :
-          `<span class="chip chip-neutral" style="padding:2px 7px; font-size:10.5px;">Chờ</span>`;
+          item.status === "done" ? `<span class="tag human" style="padding:2px 7px; font-size:10.5px;">Xong</span>` :
+          item.status === "running" ? `<span class="tag mixed" style="padding:2px 7px; font-size:10.5px;">Đang chấm</span>` :
+          item.status === "error" ? `<span class="tag ai" style="padding:2px 7px; font-size:10.5px;" title="${esc(item.error || "")}">Lỗi</span>` :
+          `<span class="tag" style="padding:2px 7px; font-size:10.5px;">Chờ</span>`;
         return `
           <tr data-qid="${item.id}">
-            <td class="td-title" title="${esc(item.title)}">${esc(item.title)}</td>
-            <td class="text-right mono">${item.words}</td>
-            <td class="text-right mono ${scCls}" style="font-weight:700;">${sc !== null ? Math.round(sc * 100) + "%" : "—"}</td>
-            <td class="text-right mono color-amber">${ed !== null ? Math.round(ed * 100) + "%" : "—"}</td>
+            <td class="td-name" title="${esc(item.title)}">${esc(item.title)}</td>
+            <td class="text-right mono num">${item.words}</td>
+            <td class="text-right mono num" style="font-weight:600; color:${scColor};">${sc !== null ? Math.round(sc * 100) + "%" : "—"}</td>
+            <td class="text-right mono num" style="color:var(--mixed-ink);">${ed !== null ? Math.round(ed * 100) + "%" : "—"}</td>
             <td class="text-center">${tt}</td>
             <td class="text-right" style="white-space:nowrap;">
-              <button class="q-run btn-sm" data-qid="${item.id}">Check</button>
-              <button class="q-del btn-sm btn-danger" data-qid="${item.id}">×</button>
+              <button type="button" class="q-run btn btn-sm" data-qid="${item.id}">Check</button>
+              <button type="button" class="q-del btn btn-ghost btn-sm" data-qid="${item.id}" aria-label="Xóa">✕</button>
             </td>
           </tr>`;
       }).join("");
@@ -1077,7 +1548,11 @@
       body.querySelectorAll("tr[data-qid]").forEach((tr) => tr.addEventListener("click", (e) => {
         if (e.target.closest("button")) return;
         const it = queue.find((x) => x.id === Number(tr.dataset.qid));
-        if (it?.result) renderResult(it.result, it.title, false);
+        if (it?.result) {
+          body.querySelectorAll("tr").forEach((r) => r.classList.remove("row-selected"));
+          tr.classList.add("row-selected");
+          renderResult(it.result, it.title, false);
+        }
       }));
       body.querySelectorAll(".q-run").forEach((b) => b.addEventListener("click", async () => {
         const it = queue.find((x) => x.id === Number(b.dataset.qid));
@@ -1098,7 +1573,7 @@
         renderResult(res, item.title, true);
       } catch (err) {
         item.status = "error"; item.error = err.message;
-        showError(`Lỗi mục "${item.title}": ${err.message}`);
+        showError(`Lỗi mục “${item.title}”: ${err.message}`);
       }
       renderQueue();
     };
@@ -1106,21 +1581,21 @@
     $("addToQueueBtn").addEventListener("click", () => {
       const text = $("draftInput").value.trim();
       if (!text) return;
-      addQueueItem($("singleTitleInput").value.trim() || `Draft ${qSeq}`, text);
+      addQueueItem($("singleTitleInput").value.trim() || `Bản nháp ${qSeq}`, text);
       switchTab("batch");
     });
     $("splitLatexBtn").addEventListener("click", () => {
       const text = $("draftInput").value.trim();
       if (!text) return;
-      const pref = $("singleTitleInput").value.trim() ? $("singleTitleInput").value.trim() + " - " : "";
+      const pref = $("singleTitleInput").value.trim() ? $("singleTitleInput").value.trim() + " — " : "";
       splitLatexSections(text, pref).forEach((p) => addQueueItem(p.title, p.text));
       switchTab("batch");
     });
     $("loadMultiIntoQueueBtn").addEventListener("click", () => {
       const blocks = $("multiPasteInput").value.split(/\n-{3,}\n/).map((b) => b.trim()).filter(Boolean);
-      blocks.forEach((b, i) => addQueueItem(`Đoạn dán #${i + 1}`, b));
-      logUpload(`Đã thêm ${blocks.length} đoạn vào Queue.`);
-      switchTab("batch");
+      blocks.forEach((b, i) => addQueueItem(`Đoạn ${i + 1}`, b));
+      logUpload(`Đã thêm ${blocks.length} đoạn vào hàng đợi.`);
+      if (blocks.length) switchTab("batch");
     });
 
     $("runBatchBtn").addEventListener("click", async () => {
@@ -1138,20 +1613,14 @@
         $("batchProgressBar").style.width = `${p}%`;
         await runOneQueueItem(targets[i]);
       }
-      if (!batchAbort) {
-        $("batchProgressLabel").textContent = `Hoàn tất ${targets.length} mục!`;
-        $("batchProgressPct").textContent = "100%";
-        $("batchProgressBar").style.width = "100%";
-      } else {
-        $("batchProgressLabel").textContent = "Đã dừng.";
-      }
+      $("batchProgressLabel").textContent = batchAbort ? "Đã dừng." : `Hoàn tất ${targets.length} mục.`;
+      if (!batchAbort) { $("batchProgressPct").textContent = "100%"; $("batchProgressBar").style.width = "100%"; }
       $("runBatchBtn").disabled = false;
       $("stopBatchBtn").classList.add("hidden");
     });
     $("stopBatchBtn").addEventListener("click", () => { batchAbort = true; });
     $("clearQueueBtn").addEventListener("click", () => { queue = []; renderQueue(); });
 
-    // Exports
     const dl = (name, content, type) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([content], { type }));
@@ -1176,14 +1645,12 @@
       dl("paper-ai-check-report.csv", rows.map((r) => r.map(qcsv).join(",")).join("\n"), "text/csv;charset=utf-8");
     });
 
-    // Lazy script loader for PDF.js & Mammoth.js (keeps initial load instant!)
     const loadScript = (src) => new Promise((resolve, reject) => {
       if (document.querySelector(`script[src="${src}"]`)) return resolve();
       const s = document.createElement("script");
       s.src = src; s.onload = resolve; s.onerror = () => reject(new Error(`Không tải được ${src}`));
       document.head.appendChild(s);
     });
-
     const readPdfText = async (file) => {
       if (!window.pdfjsLib) {
         logUpload("Đang tải PDF.js...");
@@ -1198,14 +1665,12 @@
       }
       return out.join("\n\n");
     };
-
     const readDocxText = async (file) => {
       if (!window.mammoth) {
         logUpload("Đang tải Mammoth.js...");
         await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
       }
-      const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      return res.value || "";
+      return (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value || "";
     };
 
     const handleFiles = async (fileList) => {
@@ -1240,11 +1705,11 @@
           if (ext === "tex" && $("autoSplitTexToggle").checked) {
             const parts = splitLatexSections(text, `${f.name}: `);
             parts.forEach((p) => { addQueueItem(p.title, p.text); added++; });
-            logUpload(`OK ${f.name}: tách thành ${parts.length} mục LaTeX`);
+            logUpload(`OK ${f.name}: tách ${parts.length} mục LaTeX`);
           } else if ($("autoSplitParaToggle").checked && wordCount(text) > 350) {
-            const parts = splitIntoChunks(text, `${f.name} - `, 300);
+            const parts = splitIntoChunks(text, `${f.name} — `, 300);
             parts.forEach((p) => { addQueueItem(p.title, p.text); added++; });
-            logUpload(`OK ${f.name}: chia thành ${parts.length} phần (~300 từ)`);
+            logUpload(`OK ${f.name}: chia ${parts.length} phần (~300 từ)`);
           } else {
             addQueueItem(f.name, text); added++;
             logUpload(`OK ${f.name} (${wordCount(text)} từ)`);
@@ -1259,6 +1724,7 @@
     const dz = $("dropzone");
     $("browseBtn").addEventListener("click", (e) => { e.stopPropagation(); $("fileInput").click(); });
     dz.addEventListener("click", () => $("fileInput").click());
+    dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); } });
     $("fileInput").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
     dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
     dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
