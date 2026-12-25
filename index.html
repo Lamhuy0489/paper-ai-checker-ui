@@ -990,7 +990,8 @@
             </label>
             <label for="scoringModeSelect" class="sr-only">Chế độ chấm điểm</label>
             <select id="scoringModeSelect" class="mode-select" title="Chọn công thức chấm điểm">
-              <option value="gated" selected>Chống báo oan (cổng SA)</option>
+              <option value="mesmer" selected>Mesmer-9B (Qwen3.5 · 2026)</option>
+              <option value="gated">Chống báo oan (cổng SA)</option>
               <option value="balanced">Cân bằng</option>
               <option value="strict">Săn AI chuốt (dễ báo oan)</option>
               <option value="academic">Học thuật (Desklib 60%)</option>
@@ -1171,10 +1172,23 @@
             </div>
             <div class="model-row">
               <div class="model-meta">
-                <span class="model-name">Binoculars Zero-Shot <span class="model-role">· 4-bit tham khảo</span></span>
+                <span id="labelBino" class="model-name">Binoculars Zero-Shot <span class="model-role">· 4-bit tham khảo</span></span>
                 <span id="valBino" class="model-pct num">—</span>
               </div>
-              <div class="bar-track"><div id="barBino" class="bar-fill" style="width:0%; background:hsl(228, 56%, 50%); opacity:0.65;"></div></div>
+              <div class="bar-track"><div id="barBino" class="bar-fill" style="width:0%; background:hsl(228, 56%, 50%); opacity:0.85;"></div></div>
+            </div>
+
+            <div id="mesmerWrap" class="buckets-wrap hidden">
+              <div class="buckets-head">
+                <span id="mesmerHeadLabel">Mesmer-9B · Phân loại gốc (FPR ≤ 1%)</span>
+                <span id="mesmerVerdictLabel" class="mono num" style="font-weight:600; color:var(--ink);"></span>
+              </div>
+              <div class="buckets-bar" role="img" aria-label="Phân bố xác suất 3 lớp Mesmer">
+                <div id="mSegH" class="b-seg" style="width:0%; background:hsl(154, 48%, 48%);"></div>
+                <div id="mSegE" class="b-seg" style="width:0%; background:hsl(38, 86%, 54%);"></div>
+                <div id="mSegA" class="b-seg" style="width:0%; background:hsl(351, 72%, 52%);"></div>
+              </div>
+              <div id="mesmerLegend" class="buckets-legend mono num"></div>
             </div>
 
             <div id="bucketsWrap" class="buckets-wrap hidden">
@@ -1310,14 +1324,15 @@
     const LS_KEY = "paic_v3_key";
     const LS_DRAFT = "paic_v3_draft";
     const LS_HIST = "paic_v3_history";
-    const LS_SMODE = "paic_v4_scoring_mode";
+    const LS_SMODE = "paic_v5_scoring_mode";
 
     const SCORING_MODES = {
-      gated:    { label: "Chống báo oan (cổng SA)",   gated: true,  wD: 0.50, wS: 0.00, wE: 0.50, useAnyAi: false, flagThr: 0.55, agreeThr: 0.50 },
-      balanced: { label: "Cân bằng",                  gated: false, wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
-      strict:   { label: "Săn AI chuốt (dễ báo oan)", gated: false, wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
-      academic: { label: "Học thuật (Desklib 60%)",   gated: false, wD: 0.60, wS: 0.05, wE: 0.35, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
-      low_fpr:  { label: "Siêu an toàn (ESL)",        gated: false, wD: 0.25, wS: 0.55, wE: 0.20, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
+      mesmer:   { label: "Mesmer-9B (Qwen3.5 · 2026)", mesmer: true,  gated: false, wD: 0.50, wS: 0.00, wE: 0.50, useAnyAi: false, flagThr: 0.85, agreeThr: 0.50 },
+      gated:    { label: "Chống báo oan (cổng SA)",    mesmer: false, gated: true,  wD: 0.50, wS: 0.00, wE: 0.50, useAnyAi: false, flagThr: 0.55, agreeThr: 0.50 },
+      balanced: { label: "Cân bằng",                   mesmer: false, gated: false, wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
+      strict:   { label: "Săn AI chuốt (dễ báo oan)",  mesmer: false, gated: false, wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      academic: { label: "Học thuật (Desklib 60%)",    mesmer: false, gated: false, wD: 0.60, wS: 0.05, wE: 0.35, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      low_fpr:  { label: "Siêu an toàn (ESL)",         mesmer: false, gated: false, wD: 0.25, wS: 0.55, wE: 0.20, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
     };
 
     const wAvg = (pairs) => {
@@ -1348,14 +1363,49 @@
     };
 
     const computeView = (raw, modeKey) => {
-      const mKey = SCORING_MODES[modeKey] ? modeKey : "gated";
-      const cfg = SCORING_MODES[mKey];
       const m = raw.models || {};
       const mt = raw.metrics || {};
+      const hasMesmer = !!(m.mesmer && typeof m.mesmer.ai_score === "number");
+      let mKey = SCORING_MODES[modeKey] ? modeKey : "mesmer";
+      if (mKey === "mesmer" && !hasMesmer) mKey = "gated";
+      const cfg = SCORING_MODES[mKey];
       const isV2 = (raw.meta && raw.meta.schema_version >= 2) || (m.editlens_any_ai !== undefined && m.editlens_any_ai !== null);
       const editVal = cfg.useAnyAi
         ? (m.editlens_any_ai ?? m.editlens)
         : (m.editlens_expected ?? m.editlens);
+
+      if (mKey === "mesmer" && hasMesmer) {
+        const ms = m.mesmer;
+        const verdict = ms.verdict === "ai" ? "Likely AI-Generated" : (ms.verdict === "ai_edited" ? "Mixed / AI-Edited" : "Likely Human");
+        let peakSent = 0, editedW = 0, totW = 0;
+        const sents = (raw.sentences || []).map((s) => {
+          const pArr = s.mesmer_p;
+          const sc = Array.isArray(pArr) ? Math.max(0, Math.min(1, 1 - pArr[0])) : (s.ai_score ?? 0);
+          const wc = wordCount(s.text);
+          totW += wc;
+          if (sc >= 0.55) editedW += wc;
+          if (sc > peakSent) peakSent = sc;
+          return { ...s, ai_score: sc };
+        });
+        return {
+          ...raw,
+          overall_ai_score: ms.ai_score,
+          verdict,
+          models: { ...m, editlens: editVal },
+          metrics: {
+            ...mt,
+            scoring_mode: "mesmer",
+            flagged_word_pct: ms.flagged_pct ?? mt.flagged_word_pct ?? 0,
+            ai_edited_word_pct: totW > 0 ? Math.round(1000 * editedW / totW) / 10 : 0,
+            max_window_score: peakSent,
+          },
+          sentences: sents,
+          _isV2: true,
+          _hasMesmer: true,
+          _effectiveMode: "mesmer",
+          _flagThr: 0.85,
+        };
+      }
 
       const overall = scoreWithMode(m.desklib_academic, m.superannotate_low_fpr, editVal, cfg);
 
@@ -1407,6 +1457,8 @@
         },
         sentences,
         _isV2: isV2,
+        _hasMesmer: hasMesmer,
+        _effectiveMode: mKey,
         _flagThr: cfg.flagThr,
       };
     };
@@ -1418,8 +1470,8 @@
     $("endpointInput").value = savedUrl;
     $("apiKeyInput").value = store.get(LS_KEY, "");
     $("draftInput").value = store.get(LS_DRAFT, "");
-    const savedMode = store.get(LS_SMODE, "gated");
-    $("scoringModeSelect").value = SCORING_MODES[savedMode] ? savedMode : "gated";
+    const savedMode = store.get(LS_SMODE, "mesmer");
+    $("scoringModeSelect").value = SCORING_MODES[savedMode] ? savedMode : "mesmer";
 
     let lastRawData = null;
     let lastData = null;
@@ -1718,14 +1770,14 @@
       $("inspectorBox").classList.add("hidden");
       $("currentResultTitle").textContent = title;
       const overall = d.overall_ai_score ?? 0;
-      const t = tierOf(overall);
+      const t = tierOf(overall, d._effectiveMode === "mesmer" ? 0.60 : d._flagThr);
 
       $("gaugeArc").style.strokeDashoffset = 314.16 * (1 - Math.max(0, Math.min(1, overall)));
       $("gaugeArc").style.stroke = t.stroke;
       $("overallPct").textContent = `${Math.round(overall * 100)}%`;
       $("verdictBadge").textContent = d.verdict || "—";
       $("verdictBadge").className = `tag ${t.key}`;
-      $("modeBadge").textContent = SCORING_MODES[modeKey]?.label || modeKey;
+      $("modeBadge").textContent = SCORING_MODES[d._effectiveMode || modeKey]?.label || modeKey;
       $("timingBadge").textContent = d.meta?.timing_ms ? `${d.meta.timing_ms} ms` : "";
 
       if (recordHist && lastScore !== null) {
@@ -1741,17 +1793,43 @@
       setBar("valDesklib", "barDesklib", m.desklib_academic);
       setBar("valSA", "barSA", m.superannotate_low_fpr);
       setBar("valEditLens", "barEditLens", m.editlens);
-      setBar("valBino", "barBino", m.binoculars);
+
+      if (m.mesmer && typeof m.mesmer.ai_score === "number") {
+        const ms = m.mesmer;
+        const shortName = (ms.repo || "").includes("9b") ? "Mesmer-9B" : "Mesmer-4B";
+        $("labelBino").innerHTML = `${shortName} <span class="model-role">· Qwen3.5 2026 (FPR ≤ 1%)</span>`;
+        setBar("valBino", "barBino", ms.ai_score);
+        $("barBino").style.opacity = "1";
+        $("mesmerWrap").classList.remove("hidden");
+        $("mesmerHeadLabel").textContent = `${shortName} · Phân loại gốc (Human / AI-Edited / AI)`;
+        $("mesmerVerdictLabel").textContent = ms.verdict.toUpperCase();
+        $("mSegH").style.width = `${Math.max(0, ms.p_human * 100)}%`;
+        $("mSegE").style.width = `${Math.max(0, ms.p_ai_edited * 100)}%`;
+        $("mSegA").style.width = `${Math.max(0, ms.p_ai * 100)}%`;
+        $("mesmerLegend").innerHTML =
+          `<span><i style="background:hsl(154,48%,48%);"></i>Người ${Math.round(ms.p_human * 100)}%</span>` +
+          `<span><i style="background:hsl(38,86%,54%);"></i>AI chuốt ${Math.round(ms.p_ai_edited * 100)}%</span>` +
+          `<span><i style="background:hsl(351,72%,52%);"></i>AI thuần ${Math.round(ms.p_ai * 100)}%</span>`;
+      } else {
+        $("labelBino").innerHTML = `Binoculars Zero-Shot <span class="model-role">· 4-bit tham khảo</span>`;
+        setBar("valBino", "barBino", m.binoculars);
+        $("barBino").style.opacity = "0.65";
+        $("mesmerWrap").classList.add("hidden");
+      }
+
       const editSub = d._isV2
-        ? (SCORING_MODES[modeKey].useAnyAi ? "1−P0 · bắt AI chuốt" : "exp/3 · liên tục")
+        ? (SCORING_MODES[d._effectiveMode || modeKey]?.useAnyAi ? "1−P0 · bắt AI chuốt" : "exp/3 · liên tục")
         : (d.meta?.editlens_backend ? d.meta.editlens_backend.split("/").pop() : "AI chuốt câu");
       $("labelEditLens").innerHTML = `EditLens <span class="model-role">· ${esc(editSub)}</span>`;
       renderEditLensBuckets(m.editlens_buckets, m.editlens_any_ai);
 
       const hint = $("backendHint");
-      if (!d._isV2) {
+      if (!m.mesmer && modeKey === "mesmer") {
         hint.classList.remove("hidden");
-        hint.textContent = "Đã tự bật trọng số sát GPTZero (loại trừ lực kéo của Binoculars 4-bit). Chạy lại Cell 4 trên Kaggle để bật đầy đủ EditLens 1−P0 và biểu đồ 4 mức.";
+        hint.textContent = "Đang tạm dùng chế độ Chống báo oan (cổng SA). Chạy hot_swap_mesmer9b.py trên Kaggle để thay Binoculars Falcon-7B bằng Mesmer-9B (Qwen3.5 · 2026, bắt AI chuốt ở FPR ≤ 1%).";
+      } else if (!d._isV2) {
+        hint.classList.remove("hidden");
+        hint.textContent = "Chạy lại Cell 4 trên Kaggle để bật đầy đủ EditLens 1−P0 và biểu đồ 4 mức.";
       } else {
         hint.classList.add("hidden");
       }
