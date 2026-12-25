@@ -990,10 +990,11 @@
             </label>
             <label for="scoringModeSelect" class="sr-only">Chế độ chấm điểm</label>
             <select id="scoringModeSelect" class="mode-select" title="Chọn công thức chấm điểm">
-              <option value="strict" selected>Chặt (sát GPTZero)</option>
-              <option value="academic">Học thuật (Desklib 60%)</option>
+              <option value="gated" selected>Chống báo oan (cổng SA)</option>
               <option value="balanced">Cân bằng</option>
-              <option value="low_fpr">Ít báo oan (ESL)</option>
+              <option value="strict">Săn AI chuốt (dễ báo oan)</option>
+              <option value="academic">Học thuật (Desklib 60%)</option>
+              <option value="low_fpr">Siêu an toàn (ESL)</option>
             </select>
             <span class="stats-inline num"><strong id="wordCountLive">0</strong> từ</span>
           </div>
@@ -1292,7 +1293,7 @@
   </main>
 
   <script>
-    const FALLBACK_BACKEND = "https://indices-beneath-horses-instance.trycloudflare.com";
+    const FALLBACK_BACKEND = "https://shut-bob-containers-him.trycloudflare.com";
     const DEFAULT_ENDPOINT = (location.hostname && location.hostname.endsWith(".trycloudflare.com"))
       ? location.origin
       : FALLBACK_BACKEND;
@@ -1309,13 +1310,14 @@
     const LS_KEY = "paic_v3_key";
     const LS_DRAFT = "paic_v3_draft";
     const LS_HIST = "paic_v3_history";
-    const LS_SMODE = "paic_v3_scoring_mode";
+    const LS_SMODE = "paic_v4_scoring_mode";
 
     const SCORING_MODES = {
-      strict:   { label: "Chặt (sát GPTZero)",      wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
-      academic: { label: "Học thuật (Desklib 60%)", wD: 0.60, wS: 0.05, wE: 0.35, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
-      balanced: { label: "Cân bằng",                wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
-      low_fpr:  { label: "Ít báo oan (ESL)",        wD: 0.35, wS: 0.40, wE: 0.25, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
+      gated:    { label: "Chống báo oan (cổng SA)",   gated: true,  wD: 0.50, wS: 0.00, wE: 0.50, useAnyAi: false, flagThr: 0.55, agreeThr: 0.50 },
+      balanced: { label: "Cân bằng",                  gated: false, wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
+      strict:   { label: "Săn AI chuốt (dễ báo oan)", gated: false, wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      academic: { label: "Học thuật (Desklib 60%)",   gated: false, wD: 0.60, wS: 0.05, wE: 0.35, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      low_fpr:  { label: "Siêu an toàn (ESL)",        gated: false, wD: 0.25, wS: 0.55, wE: 0.20, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
     };
 
     const wAvg = (pairs) => {
@@ -1328,15 +1330,25 @@
       return den > 0 ? num / den : 0;
     };
 
-    const deriveVerdict = (score, editAny, desk) => {
+    const scoreWithMode = (dVal, sVal, eVal, cfg) => {
+      if (cfg.gated && sVal !== null && sVal !== undefined && Number.isFinite(sVal)) {
+        const second = wAvg([[dVal, 0.5], [eVal, 0.5]]);
+        const gate = Math.max(0.05, Math.min(1.0, (sVal - 0.05) / 0.35));
+        return (1.0 - 0.55 * gate) * sVal + (0.55 * gate) * second;
+      }
+      return wAvg([[dVal, cfg.wD], [sVal, cfg.wS], [eVal, cfg.wE]]);
+    };
+
+    const deriveVerdict = (score, editAny, desk, modeKey) => {
       if (score >= 0.70) return "Likely AI-Generated";
       if (score >= 0.45) return ((editAny ?? 0) - (desk ?? 0) >= 0.15) ? "Mixed / AI-Edited" : "Likely AI-Assisted";
-      if (score >= 0.25 || (editAny !== null && editAny !== undefined && editAny >= 0.50)) return "Mixed / Lightly AI-Edited";
+      if (modeKey === "gated" && score < 0.15) return "Likely Human";
+      if (score >= 0.25 || (modeKey !== "gated" && editAny !== null && editAny !== undefined && editAny >= 0.50)) return "Mixed / Lightly AI-Edited";
       return "Likely Human";
     };
 
     const computeView = (raw, modeKey) => {
-      const mKey = SCORING_MODES[modeKey] ? modeKey : "strict";
+      const mKey = SCORING_MODES[modeKey] ? modeKey : "gated";
       const cfg = SCORING_MODES[mKey];
       const m = raw.models || {};
       const mt = raw.metrics || {};
@@ -1345,22 +1357,14 @@
         ? (m.editlens_any_ai ?? m.editlens)
         : (m.editlens_expected ?? m.editlens);
 
-      const overall = wAvg([
-        [m.desklib_academic, cfg.wD],
-        [m.superannotate_low_fpr, cfg.wS],
-        [editVal, cfg.wE],
-      ]);
+      const overall = scoreWithMode(m.desklib_academic, m.superannotate_low_fpr, editVal, cfg);
 
       let flaggedWords = 0, editedWords = 0, totalWords = 0, peakSent = 0;
       const sentences = (raw.sentences || []).map((s) => {
         const es = cfg.useAnyAi
           ? (s.editlens_any_ai ?? s.editlens_score)
           : (s.editlens_expected ?? s.editlens_score);
-        const sc = wAvg([
-          [s.desklib_score, cfg.wD],
-          [s.superannotate_score, cfg.wS],
-          [es, cfg.wE],
-        ]);
+        const sc = scoreWithMode(s.desklib_score, s.superannotate_score, es, cfg);
         const wc = wordCount(s.text);
         totalWords += wc;
         if (sc >= cfg.flagThr) flaggedWords += wc;
@@ -1392,7 +1396,7 @@
       return {
         ...raw,
         overall_ai_score: overall,
-        verdict: deriveVerdict(overall, m.editlens_any_ai ?? m.editlens, m.desklib_academic),
+        verdict: deriveVerdict(overall, m.editlens_any_ai ?? m.editlens, m.desklib_academic, mKey),
         models: { ...m, editlens: editVal },
         metrics: {
           ...mt,
@@ -1408,14 +1412,14 @@
     };
 
     let savedUrl = store.get(LS_URL, "");
-    if (!savedUrl || (savedUrl.includes("localhost") && !location.hostname.includes("localhost"))) {
+    if (!savedUrl || (savedUrl.includes("localhost") && !location.hostname.includes("localhost")) || savedUrl.includes("indices-beneath-horses-instance")) {
       savedUrl = DEFAULT_ENDPOINT;
     }
     $("endpointInput").value = savedUrl;
     $("apiKeyInput").value = store.get(LS_KEY, "");
     $("draftInput").value = store.get(LS_DRAFT, "");
-    const savedMode = store.get(LS_SMODE, "strict");
-    $("scoringModeSelect").value = SCORING_MODES[savedMode] ? savedMode : "strict";
+    const savedMode = store.get(LS_SMODE, "gated");
+    $("scoringModeSelect").value = SCORING_MODES[savedMode] ? savedMode : "gated";
 
     let lastRawData = null;
     let lastData = null;
