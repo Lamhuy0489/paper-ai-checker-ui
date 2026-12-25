@@ -773,9 +773,34 @@
       line-height: 2.02;
       color: var(--ink);
       min-height: 200px;
-      max-height: 400px;
+      max-height: 620px;
       overflow-y: auto;
       padding-right: 4px;
+    }
+    .heatmap-prose.expanded {
+      max-height: none;
+      overflow: visible;
+    }
+    .clean-banner {
+      margin: 0 20px 12px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid hsla(216, 74%, 38%, 0.18);
+    }
+    .hm-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 10px;
     }
     .sent {
       display: inline;
@@ -930,6 +955,9 @@
         <div class="sheet-head">
           <input id="singleTitleInput" type="text" class="title-input" placeholder="Bản nháp chưa đặt tên" aria-label="Tên bản nháp" />
           <div class="toolbar">
+            <button type="button" id="quickUploadBtn" class="btn btn-sm" title="Tải 1 file .pdf/.docx/.tex/.txt vào thẳng ô này">Tải file</button>
+            <input id="quickFileInput" type="file" accept=".tex,.txt,.md,.pdf,.docx" class="hidden" />
+            <button type="button" id="cleanPaperBtn" class="btn btn-sm" title="Loại bỏ tên tác giả, email, ORCID và Tài liệu tham khảo ngay trong ô soạn">Lọc tên &amp; TLTK</button>
             <button type="button" id="fontToggleBtn" class="btn btn-ghost btn-sm" title="Chuyển font Serif / Monospace">LaTeX Mono</button>
             <button type="button" id="sampleAiBtn" class="btn btn-sm">Mẫu AI</button>
             <button type="button" id="sampleHumanBtn" class="btn btn-sm">Mẫu người</button>
@@ -938,9 +966,14 @@
           </div>
         </div>
 
+        <div id="cleanBanner" class="clean-banner hidden" role="status">
+          <span id="cleanBannerText"></span>
+          <button type="button" id="undoCleanBtn" class="btn-ghost btn-sm" style="color:var(--accent); font-weight:600;">Hoàn tác</button>
+        </div>
+
         <div class="editor-wrap">
           <label for="draftInput" class="sr-only">Nội dung bản thảo cần kiểm tra</label>
-          <textarea id="draftInput" class="manuscript" placeholder="Dán Abstract, Introduction, Discussion hoặc đoạn LaTeX cần rà soát tại đây..."></textarea>
+          <textarea id="draftInput" class="manuscript" placeholder="Dán Abstract, Introduction, Discussion hoặc bấm Tải file để tự trích xuất .pdf / .docx / .tex..."></textarea>
         </div>
 
         <div class="sheet-foot">
@@ -948,7 +981,7 @@
             <label class="switch">
               <input id="stripLatexToggle" type="checkbox" checked />
               <span class="switch-track"></span>
-              Lọc LaTeX
+              Lọc LaTeX, tên &amp; TLTK
             </label>
             <label class="switch">
               <input id="deepScanToggle" type="checkbox" checked />
@@ -958,6 +991,7 @@
             <label for="scoringModeSelect" class="sr-only">Chế độ chấm điểm</label>
             <select id="scoringModeSelect" class="mode-select" title="Chọn công thức chấm điểm">
               <option value="strict" selected>Chặt (sát GPTZero)</option>
+              <option value="academic">Học thuật (Desklib 60%)</option>
               <option value="balanced">Cân bằng</option>
               <option value="low_fpr">Ít báo oan (ESL)</option>
             </select>
@@ -990,17 +1024,31 @@
 
           <div class="upload-opts">
             <label class="opt-row">
+              <input id="directSingleFileToggle" type="checkbox" checked />
+              <div>
+                <strong>Mở file đơn thẳng vào ô Soi văn bản</strong>
+                <span>Xem trước &amp; sửa ngay nội dung đã trích xuất thay vì chuyển sang Hàng đợi</span>
+              </div>
+            </label>
+            <label class="opt-row">
+              <input id="autoCleanPaperToggle" type="checkbox" checked />
+              <div>
+                <strong>Tự lọc tên tác giả &amp; TLTK</strong>
+                <span>Gỡ email, ORCID, cơ quan, References / Tài liệu tham khảo, IEEE [1]..[n]</span>
+              </div>
+            </label>
+            <label class="opt-row">
               <input id="autoSplitTexToggle" type="checkbox" checked />
               <div>
                 <strong>Tự tách mục LaTeX (\section{})</strong>
-                <span>Mỗi chương thành 1 dòng riêng trong hàng đợi</span>
+                <span>Khi đưa vào Hàng đợi, mỗi chương thành 1 dòng riêng</span>
               </div>
             </label>
             <label class="opt-row">
               <input id="autoSplitParaToggle" type="checkbox" />
               <div>
                 <strong>Chia đoạn dài (~300 từ)</strong>
-                <span>Tối ưu cho tài liệu PDF / DOCX nhiều trang</span>
+                <span>Tối ưu cho tài liệu PDF / DOCX nhiều trang trong Hàng đợi</span>
               </div>
             </label>
           </div>
@@ -1101,7 +1149,7 @@
 
             <div class="model-row">
               <div class="model-meta">
-                <span class="model-name">Desklib Academic <span class="model-role">· văn học thuật</span></span>
+                <span class="model-name">Desklib Academic <span class="model-role">· chuẩn học thuật (người vs AI)</span></span>
                 <span id="valDesklib" class="model-pct num">—</span>
               </div>
               <div class="bar-track"><div id="barDesklib" class="bar-fill" style="width:0%; background:hsl(216, 74%, 44%);"></div></div>
@@ -1209,6 +1257,11 @@
           </div>
         </div>
 
+        <div class="hm-meta">
+          <span id="heatmapCount" class="mono num">Chưa có câu nào</span>
+          <button type="button" id="expandHeatmapBtn" class="btn-ghost btn-sm" style="margin-left:auto; color:var(--accent); font-weight:500;">Mở rộng toàn văn</button>
+        </div>
+
         <div id="heatmapBox" class="heatmap-prose">
           <div class="empty-state">Dán bản thảo hoặc tải file ở khung bên trái, sau đó bấm <strong>Kiểm tra AI</strong> (hoặc <span class="mono">Ctrl+Enter</span>) để xem từng câu được đánh dấu như bản biên tập giấy.</div>
         </div>
@@ -1259,9 +1312,10 @@
     const LS_SMODE = "paic_v3_scoring_mode";
 
     const SCORING_MODES = {
-      strict:   { label: "Chặt (sát GPTZero)", wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
-      balanced: { label: "Cân bằng",           wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
-      low_fpr:  { label: "Ít báo oan (ESL)",   wD: 0.35, wS: 0.40, wE: 0.25, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
+      strict:   { label: "Chặt (sát GPTZero)",      wD: 0.35, wS: 0.10, wE: 0.55, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      academic: { label: "Học thuật (Desklib 60%)", wD: 0.60, wS: 0.05, wE: 0.35, useAnyAi: true,  flagThr: 0.55, agreeThr: 0.50 },
+      balanced: { label: "Cân bằng",                wD: 0.35, wS: 0.25, wE: 0.40, useAnyAi: false, flagThr: 0.65, agreeThr: 0.55 },
+      low_fpr:  { label: "Ít báo oan (ESL)",        wD: 0.35, wS: 0.40, wE: 0.25, useAnyAi: false, flagThr: 0.70, agreeThr: 0.58 },
     };
 
     const wAvg = (pairs) => {
@@ -1575,9 +1629,11 @@
       const sents = lastData.sentences || [];
       const thr = lastData._flagThr ?? 0.55;
       if (!sents.length) {
-        $("heatmapBox").innerHTML = `<div class="empty-state">Không có câu nào sau khi lọc LaTeX.</div>`;
+        $("heatmapCount").textContent = "0 / 0 câu";
+        $("heatmapBox").innerHTML = `<div class="empty-state">Không có câu nào sau khi lọc LaTeX / tác giả / TLTK.</div>`;
         return;
       }
+      let shown = 0;
       const html = sents.map((s, idx) => {
         const sc = s.ai_score ?? 0;
         const flags = s.flags || [];
@@ -1587,15 +1643,24 @@
         if (activeFilter === "amber" && (sc < 0.30 || sc >= thr)) return "";
         if (activeFilter === "consensus" && !isCons) return "";
         if (activeFilter === "ai_ism" && !hasIsm) return "";
+        shown++;
         const t = tierOf(sc);
         const tip = `${Math.round(sc * 100)}% AI | EditLens ${pct(s.editlens_score)} | PPL ${s.perplexity || "—"}`;
         return `<span data-idx="${idx}" title="${esc(tip)}" class="sent ${t.cls} ${isCons ? "sent-cons" : ""} ${activeIdx === idx ? "sent-active" : ""}">${esc(s.text)}</span> `;
       }).join("");
+      const totalW = sents.reduce((acc, x) => acc + wordCount(x.text), 0);
+      $("heatmapCount").textContent = `Hiển thị ${shown} / ${sents.length} câu (~${totalW.toLocaleString()} từ)` + (activeFilter !== "all" ? " · đang lọc" : "");
       $("heatmapBox").innerHTML = html || `<div class="empty-state">Không có câu nào khớp bộ lọc đang chọn.</div>`;
       $("heatmapBox").querySelectorAll(".sent").forEach((el) => {
         el.addEventListener("click", () => showInspector(Number(el.dataset.idx)));
       });
     };
+
+    $("expandHeatmapBtn").addEventListener("click", () => {
+      const box = $("heatmapBox");
+      const expanded = box.classList.toggle("expanded");
+      $("expandHeatmapBtn").textContent = expanded ? "Thu gọn khung" : "Mở rộng toàn văn";
+    });
 
     document.querySelectorAll(".filter-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1638,6 +1703,10 @@
     const renderResult = (raw, title = "Báo cáo rà soát", recordHist = true) => {
       lastRawData = raw;
       lastTitle = title;
+      if (recordHist) {
+        activeFilter = "all";
+        document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+      }
       const modeKey = $("scoringModeSelect").value;
       const d = computeView(raw, modeKey);
       lastData = d;
@@ -1947,6 +2016,135 @@
       s.src = src; s.onload = resolve; s.onerror = () => reject(new Error(`Không tải được ${src}`));
       document.head.appendChild(s);
     });
+    // Smart Academic Paper Cleaner (matches backend _clean_academic_sections)
+    const BACK_HEADING_RE = /^\s*(?:\\(?:sub)?section\*?\{|#{1,4}\s+|(?:\d+\.?|[IVXLC]+\.)\s+)?\s*(?:references|bibliography|works\s+cited|literature\s+cited|tài\s+liệu\s+tham\s+khảo|acknowledg?ments?|lời\s+cảm\s+ơn|funding|conflicts?\s+of\s+interest|competing\s+interests?|author\s+contributions?|data\s+availability(?:\s+statement)?|ethical\s+approval|institutional\s+review\s+board(?:\s+statement)?|appendix(?:\s+[A-Z0-9]+)?)\s*\}?\s*:?\s*$/i;
+    const INLINE_REF_TAIL_RE = /(?:\s|^)(?:References|REFERENCES|Bibliography|BIBLIOGRAPHY|Tài\s+liệu\s+tham\s+khảo)\s*[:.]?\s*(?:\[\s*1\s*\]|1\.\s+[A-Z])/g;
+    const IEEE_ENTRY_RE = /^\s*(?:\[\s*\d+\s*\]|\d+\.\s+[A-Z][a-zA-Z\-]+,\s)/;
+    const META_LINE_RE = /(?:[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}|orcid\.org|\b\d{4}-\d{4}-\d{4}-\d{3}[\dX]\b|\bdoi\s*:|https?:\/\/doi\.org\/|^\s*(?:corresponding\s+author|received|revised|accepted|published|available\s+online|preprint\s+submitted|issn|isbn|copyright|©|page\s+\d+\s+of\s+\d+|\d+\s*$)|^\s*(?:keywords?|index\s+terms?|từ\s+khóa)\s*[:\-])/i;
+    const AFFIL_LINE_RE = /\b(?:department\s+of|faculty\s+of|school\s+of|institute\s+of|college\s+of|university\s+of|university,|laboratory\s+of|center\s+for|centre\s+for|academy\s+of|hospital,|correspondence:|trường\s+đại\s+học|khoa\s+|viện\s+|bộ\s+môn\s+)\b/i;
+    const BODY_START_RE = /^\s*(?:\\(?:sub)?section\*?\{|#{1,4}\s+|(?:\d+\.?|[IVXLC]+\.)\s+)?\s*(?:abstract|tóm\s+tắt|introduction|giới\s+thiệu|1\.\s+introduction|background)\b/i;
+
+    const cleanAcademicPaper = (raw) => {
+      const beforeWords = wordCount(raw);
+      let lines = String(raw || "").replace(/\r\n?/g, "\n").split("\n");
+      const origLen = lines.length;
+
+      // 1. Cut trailing References / Acknowledgments / Appendix headings
+      let cutIdx = lines.length;
+      const searchFrom = Math.min(lines.length, Math.max(3, Math.floor(lines.length * 0.25)));
+      for (let i = searchFrom; i < lines.length; i++) {
+        const s = lines[i].trim();
+        if (s && s.length <= 90 && BACK_HEADING_RE.test(s)) { cutIdx = i; break; }
+      }
+      const droppedBackLines = lines.length - cutIdx;
+      let droppedRefWords = wordCount(lines.slice(cutIdx).join(" "));
+      lines = lines.slice(0, cutIdx);
+
+      // 2. Catch inline "References [1] Author..." if flattened
+      let joined = lines.join("\n");
+      INLINE_REF_TAIL_RE.lastIndex = 0;
+      let m;
+      while ((m = INLINE_REF_TAIL_RE.exec(joined)) !== null) {
+        if (m.index >= joined.length * 0.35) {
+          droppedRefWords += wordCount(joined.slice(m.index));
+          joined = joined.slice(0, m.index).trimEnd();
+          break;
+        }
+      }
+      lines = joined.split("\n");
+
+      // 3. Drop trailing consecutive IEEE/numbered bibliography entries
+      let run = 0, firstRef = null;
+      const floor = Math.max(0, Math.floor(lines.length * 0.4));
+      for (let i = lines.length - 1; i >= floor; i--) {
+        const s = lines[i].trim();
+        if (!s) continue;
+        if (IEEE_ENTRY_RE.test(s) || /\b(?:19|20)\d{2}\b.*(?:pp\.|vol\.|doi|ieee|springer|elsevier|acm|arxiv|journal|proc\.)/i.test(s)) {
+          run++; firstRef = i;
+        } else {
+          if (run >= 3) break;
+          run = 0; firstRef = null;
+        }
+      }
+      if (run >= 3 && firstRef !== null) {
+        droppedRefWords += wordCount(lines.slice(firstRef).join(" "));
+        lines = lines.slice(0, firstRef);
+      }
+
+      // 4. Strip front-matter title/authors/affiliations before Abstract/Introduction
+      let bodyStart = 0;
+      for (let i = 0; i < Math.min(lines.length, 40); i++) {
+        const s = lines[i].trim();
+        if (s && s.length <= 90 && BODY_START_RE.test(s)) { bodyStart = i; break; }
+      }
+      let droppedHeaderLines = 0;
+      if (bodyStart > 0) {
+        const headerProse = lines.slice(0, bodyStart).filter((ln) => wordCount(ln) >= 30 && !META_LINE_RE.test(ln) && !AFFIL_LINE_RE.test(ln)).length;
+        if (headerProse <= 1) {
+          droppedHeaderLines = lines.slice(0, bodyStart).filter((x) => x.trim()).length;
+          lines = lines.slice(bodyStart);
+        }
+      }
+
+      // 5. Filter remaining short metadata / affiliation / page-number lines
+      let droppedMetaLines = 0;
+      const kept = [];
+      for (const ln of lines) {
+        const s = ln.trim();
+        if (!s) { kept.push(""); continue; }
+        const wc = wordCount(s);
+        if (META_LINE_RE.test(s) && wc <= 28) { droppedMetaLines++; continue; }
+        if (AFFIL_LINE_RE.test(s) && wc <= 22 && !/\b(?:we|our|this\s+study|this\s+paper|results?|proposed|showed?|demonstrated?)\b/i.test(s)) { droppedMetaLines++; continue; }
+        if (kept.length < 8 && wc <= 20 && /(\d\s*[,*]|\*)/.test(s) && s.includes(",") && !s.endsWith(".")) { droppedMetaLines++; continue; }
+        kept.push(ln);
+      }
+      const cleanedText = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      const afterWords = wordCount(cleanedText);
+      return {
+        text: cleanedText,
+        origLines: origLen,
+        droppedHeaderLines,
+        droppedMetaLines,
+        droppedBackLines,
+        droppedRefWords,
+        beforeWords,
+        afterWords,
+      };
+    };
+
+    let preCleanBackup = null;
+    const showCleanBanner = (stats, sourceName = "") => {
+      const removedTotal = stats.beforeWords - stats.afterWords;
+      const prefix = sourceName ? `Đã đọc ${sourceName}` : "Đã làm sạch";
+      const parts = [];
+      if (stats.droppedHeaderLines + stats.droppedMetaLines > 0) parts.push(`${stats.droppedHeaderLines + stats.droppedMetaLines} dòng tác giả/metadata`);
+      if (stats.droppedRefWords > 0) parts.push(`~${stats.droppedRefWords.toLocaleString()} từ TLTK/phụ lục`);
+      $("cleanBannerText").textContent = parts.length
+        ? `${prefix} — tự lọc ${parts.join(" + ")} (từ ${stats.beforeWords.toLocaleString()} → ${stats.afterWords.toLocaleString()} từ nội dung chính).`
+        : `${prefix} — giữ nguyên ${stats.afterWords.toLocaleString()} từ nội dung chính${removedTotal > 0 ? ` (giảm ${removedTotal} từ)` : ""}.`;
+      $("cleanBanner").classList.remove("hidden");
+    };
+
+    $("cleanPaperBtn").addEventListener("click", () => {
+      const raw = $("draftInput").value;
+      if (!raw.trim()) return;
+      preCleanBackup = raw;
+      const stats = cleanAcademicPaper(raw);
+      $("draftInput").value = stats.text;
+      store.set(LS_DRAFT, stats.text);
+      updateCounts();
+      showCleanBanner(stats);
+    });
+    $("undoCleanBtn").addEventListener("click", () => {
+      if (preCleanBackup !== null) {
+        $("draftInput").value = preCleanBackup;
+        store.set(LS_DRAFT, preCleanBackup);
+        updateCounts();
+        preCleanBackup = null;
+      }
+      $("cleanBanner").classList.add("hidden");
+    });
+
     const readPdfText = async (file) => {
       if (!window.pdfjsLib) {
         logUpload("Đang tải PDF.js...");
@@ -1954,12 +2152,38 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       }
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      const out = [];
+      const pages = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         const content = await (await pdf.getPage(i)).getTextContent();
-        out.push(content.items.map((it) => it.str).join(" "));
+        // Preserve real line breaks using Y-coordinates & hasEOL instead of flattening whole page
+        let pageLines = [];
+        let curLine = "";
+        let lastY = null;
+        for (const it of content.items) {
+          const str = it.str || "";
+          const y = it.transform ? it.transform[5] : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 3.5) {
+            if (curLine.trim()) pageLines.push(curLine.trim());
+            // Large vertical gap indicates paragraph break
+            if (Math.abs(y - lastY) > 15 && pageLines.length && pageLines[pageLines.length - 1] !== "") {
+              pageLines.push("");
+            }
+            curLine = str;
+          } else {
+            curLine += (curLine && str && !curLine.endsWith(" ") && !str.startsWith(" ") ? " " : "") + str;
+          }
+          if (it.hasEOL) {
+            if (curLine.trim()) pageLines.push(curLine.trim());
+            curLine = "";
+            lastY = null;
+          } else if (y !== null) {
+            lastY = y;
+          }
+        }
+        if (curLine.trim()) pageLines.push(curLine.trim());
+        pages.push(pageLines.join("\n"));
       }
-      return out.join("\n\n");
+      return pages.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
     };
     const readDocxText = async (file) => {
       if (!window.mammoth) {
@@ -1969,9 +2193,33 @@
       return (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value || "";
     };
 
-    const handleFiles = async (fileList) => {
+    const loadSingleFileToEditor = (fileName, rawText) => {
+      preCleanBackup = rawText;
+      const shouldClean = $("autoCleanPaperToggle").checked;
+      let finalTxt = rawText.trim();
+      let stats = null;
+      if (shouldClean) {
+        stats = cleanAcademicPaper(rawText);
+        finalTxt = stats.text;
+      }
+      $("singleTitleInput").value = fileName.replace(/\.[^.]+$/, "");
+      $("draftInput").value = finalTxt;
+      store.set(LS_DRAFT, finalTxt);
+      updateCounts();
+      if (stats) showCleanBanner(stats, fileName);
+      else $("cleanBanner").classList.add("hidden");
+      if (finalTxt.length > 58000) {
+        showError(`File dài ${finalTxt.length.toLocaleString()} ký tự (giới hạn /analyze là 60,000 ký tự). Hãy dùng nút "Tách \\section" hoặc bật "Chia đoạn dài (~300 từ)" ở tab Tải file để chấm từng phần không bị lỗi.`);
+      } else {
+        clearError();
+      }
+      switchTab("single");
+    };
+
+    const handleFiles = async (fileList, forceDirect = false) => {
       const files = [...fileList];
       if (!files.length) return;
+      const directMode = forceDirect || (files.length === 1 && $("directSingleFileToggle").checked && !["csv", "json"].includes(files[0].name.split(".").pop().toLowerCase()));
       let added = 0;
       for (const f of files) {
         try {
@@ -1998,6 +2246,16 @@
             continue;
           } else text = await f.text();
 
+          if (directMode) {
+            loadSingleFileToEditor(f.name, text);
+            logUpload(`OK ${f.name} → đã mở thẳng vào ô Soi văn bản`);
+            return;
+          }
+
+          if ($("autoCleanPaperToggle").checked) {
+            text = cleanAcademicPaper(text).text;
+          }
+
           if (ext === "tex" && $("autoSplitTexToggle").checked) {
             const parts = splitLatexSections(text, `${f.name}: `);
             parts.forEach((p) => { addQueueItem(p.title, p.text); added++; });
@@ -2012,10 +2270,14 @@
           }
         } catch (err) {
           logUpload(`LỖI ${f.name}: ${err.message}`);
+          showError(`Không đọc được file ${f.name}: ${err.message}`);
         }
       }
       if (added > 0) switchTab("batch");
     };
+
+    $("quickUploadBtn").addEventListener("click", () => $("quickFileInput").click());
+    $("quickFileInput").addEventListener("change", (e) => { handleFiles(e.target.files, true); e.target.value = ""; });
 
     const dz = $("dropzone");
     $("browseBtn").addEventListener("click", (e) => { e.stopPropagation(); $("fileInput").click(); });
